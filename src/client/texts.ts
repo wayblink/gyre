@@ -362,7 +362,7 @@ export const TEXTS = {
     optionalBadge: { 'zh-CN': '可选', 'en-US': 'Optional' },
     optionalInherit: { 'zh-CN': '继承', 'en-US': 'Inherit' },
     optionalValidation: { 'zh-CN': '可选 · 校验', 'en-US': 'Optional · Validation' },
-    optionalSupplement: { 'zh-CN': '可选 · 补充', 'en-US': 'Optional · Supplement' },
+    optionalSupplement: { 'zh-CN': '可选', 'en-US': 'Optional' },
     optionalSourceHint: {
       'zh-CN': '可选输入：未提供时运行会产生 warning，批准后跳过该输入对应的修正。',
       'en-US':
@@ -410,9 +410,9 @@ export const TEXTS = {
     requiredHelp: { 'zh-CN': '说明列取值含义', 'en-US': 'Notes column value meanings' },
     requiredHelpHint: {
       'zh-CN':
-        'Required：必需提供，缺少时不能执行。\nOptional · Inherit：继承上一轮输出，缺少时使用系统已保存结果。\nOptional · Validation：仅用于校验，不影响核心计算。\nOptional · Supplement：补充逻辑，用于联动更新【ESOP明细】，缺少不影响 CapTable 的计算。',
+        '必须：必需提供，缺少时不能执行。\n继承：继承上一轮输出，缺少时使用系统已保存结果。\n可选 · 校验：仅用于校验，不影响核心计算。\n可选：补充逻辑，用于联动更新【ESOP明细】，缺少不影响 CapTable 的计算。',
       'en-US':
-        'Required: must be provided or execution is blocked.\nOptional · Inherit: carries forward the prior output when no new file is provided.\nOptional · Validation: used only for validation and does not affect core calculations.\nOptional · Supplement: supplementary logic that refreshes the ESOP detail pages; the cap table still calculates without it.',
+        'Required: must be provided or execution is blocked.\nInherit: carries forward the prior output when no new file is provided.\nOptional · Validation: used only for validation and does not affect core calculations.\nOptional: supplementary logic that refreshes the ESOP detail pages; the cap table still calculates without it.',
     },
     removeConfigTitle: { 'zh-CN': '删除 Uploaded file 配置', 'en-US': 'Delete Uploaded file configuration' },
     removeConfigConfirm: { 'zh-CN': '确定删除', 'en-US': 'Delete the Uploaded file configuration for' },
