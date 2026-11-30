@@ -3,7 +3,7 @@
   "name": "ESOP / Grant Record Sync",
   "description": "分别读取 Futu 授予记录与 Shareworks Options OS Detail 源表，并更新 Grant Record 三个展示视图。",
   "status": "active",
-  "version": 13,
+  "version": 15,
   "tasks": [
     {
       "x": 48,
@@ -20,7 +20,12 @@
           "$default": {}
         },
         "headerRow": 1,
-        "sheetName": "授予记录",
+        "sheetName": {
+          "$type": "string",
+          "$label": "Sheet",
+          "$default": "授予记录",
+          "$fromRuntime": "fileRefs.futu_grants.sheet"
+        },
         "dropTrailingEmptyRows": true,
         "emptyColumns": "姓名, 授予编号, 用户ID, 工号, 激励类型, 授予日期, 授予数量, 授予价(USD), 失效日期, 所属计划, 条件规则, 员工端, 登记日收盘价(USD), 代扣成本, 代算税款, 代扣税款, 授予统一结汇, 授予计税规则, 确认取消日期, 数据来源, 归属规则名称, 归属起算日期, 已归属, 有效已归属, 待归属, 已归属取消, 待归属取消, 已行权, 待行权, Outstanding, 可出售数量, 关联出售订单编号, 协议信息"
       },
@@ -44,7 +49,12 @@
           "$default": {}
         },
         "headerRow": 2,
-        "sheetName": "Personnel Summary (Options OS D",
+        "sheetName": {
+          "$type": "string",
+          "$label": "Sheet",
+          "$default": "Personnel Summary (Options OS D",
+          "$fromRuntime": "fileRefs.shareworks_grants.sheet"
+        },
         "dropTrailingEmptyRows": true,
         "emptyColumns": "Employee Number, Last Name, First Name, Middle Name, Plan Name, Grant Name, Grant Type, Employee Grant Number, Grant Date, Vesting Start Date, Service Start Date, Original VCD (migrated grants), Expire Date, Expire Date (participant view), Earliest Expire Cancel Date, Latest Expire Cancel Date, No. of Shares Granted, Exercise Price per Share, Vesting Schedule, Early Exercise Allowed, No. of Shares Vested, No. of Shares Unvested, Shares Exercised / Released, Shares Subject To Repurchase, Shares Cancelled/Expired, Shares Outstanding, Outstanding Unvested, Outstanding Vested/Exercisable"
       },
@@ -352,12 +362,24 @@
         "futu_grants": {
           "type": "object",
           "label": "Futu 授予记录",
-          "required": false
+          "required": false,
+          "properties": {
+            "sheet": {
+              "type": "string",
+              "label": "Sheet"
+            }
+          }
         },
         "shareworks_grants": {
           "type": "object",
           "label": "Shareworks Options OS Detail source workbook",
-          "required": false
+          "required": false,
+          "properties": {
+            "sheet": {
+              "type": "string",
+              "label": "Sheet"
+            }
+          }
         },
         "base_grant_futu": {
           "type": "object",

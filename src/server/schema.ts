@@ -771,6 +771,10 @@ create table if not exists monthly_run_instance_sources (
 );
 create index if not exists idx_monthly_run_instance_sources_instance on monthly_run_instance_sources(instance_id);
 
+-- Named sheet list per source (e.g. SERIES B detail + rollup). sheet_name stays the legacy first
+-- field so older rows and tasks that read fileRefs.<key>.sheet keep working.
+alter table monthly_run_instance_sources add column if not exists sheet_names_json jsonb;
+
 -- SERIES B now reads the shareholder-level detail sheet instead of the 43105 rollup (which is only
 -- used for reconciliation). Bindings saved while the default was 43105 still say so; the run ignores
 -- that value, but the Monthly page would show a sheet the workflow no longer reads.

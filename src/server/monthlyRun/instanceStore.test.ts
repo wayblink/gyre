@@ -238,7 +238,7 @@ test('upserting a monthly source binding resolves logical path and writes the ge
   const childInsert = executeCalls.find((call) => call.text.includes('insert into monthly_run_instance_sources'));
   assert.ok(childInsert, 'expected an insert into the sources child table');
   // instance id 2, source key, file id resolved by logical path (82), no sheet override
-  assert.deepEqual(childInsert?.params, [2, 'base_control_book', 82, null]);
+  assert.deepEqual(childInsert?.params, [2, 'base_control_book', 82, null, null]);
 });
 
 test('saving bindings removes sources the current definition no longer declares', async () => {

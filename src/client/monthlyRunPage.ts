@@ -6,6 +6,7 @@ import type {
   MonthlyRunSourceConfigResponse,
   MonthlyRunSourceDefinition,
   MonthlyRunSourceBinding,
+  MonthlyRunSourceSheetField,
   MonthlyRunTriggerRequest,
   MonthlyRunTriggerResponse,
   ProductFileDetail,
@@ -177,10 +178,16 @@ function readFileTemplate(
 export function sourceFileNameTrigger(
   source: MonthlyRunSourceDefinition,
   t: (key: 'fileTemplateLabel') => string,
+  variant: 'icon' | 'text' = 'icon',
 ): string {
   const template = readFileTemplate(source, t);
   if (!template) return '';
   const { label, key, pattern } = template;
+  if (variant === 'text') {
+    // In the configuration card the expected file name is useful next to the source title, so it is
+    // shown as text (click to expand the full pattern) instead of a bare icon.
+    return `<button type="button" class="source-file-template__trigger source-file-template__trigger--text" data-source-template-toggle="${key}" aria-label="${label}: ${pattern}" title="${label}" aria-expanded="false">${pattern}</button>`;
+  }
   // Collapsed behind an icon: a pill on every row made the table noisy, and the pattern is only
   // needed while the operator is looking for the file.
   return `<button type="button" class="source-file-template__trigger" data-source-template-toggle="${key}" aria-label="${label}: ${pattern}" title="${label}" aria-expanded="false">
@@ -242,7 +249,7 @@ function sourceDescription(source: MonthlyRunSourceDefinition, language: AppLang
  * and this constant together. A mismatch blocks the page and the run instead of silently rendering
  * inputs the workflow no longer reads.
  */
-export const MONTHLY_WORKFLOW_VERSION = 72;
+export const MONTHLY_WORKFLOW_VERSION = 75;
 
 /**
  * Compares the workflow definition version reported by the API against the version this page was
@@ -339,6 +346,24 @@ function productFileCandidateName(file: Pick<ProductFileSummary, 'displayName' |
   return file.displayName || file.originalName;
 }
 
+/** Sheet fields a source declares; sources without the array keep the legacy single `sheet` field. */
+export function resolveMonthlySourceSheetFields(
+  source: Pick<MonthlyRunSourceDefinition, 'sheetFields' | 'defaultSheetName'>,
+): MonthlyRunSourceSheetField[] {
+  if (source.sheetFields?.length) return source.sheetFields;
+  const fallback = String(source.defaultSheetName ?? '').trim();
+  return fallback ? [{ key: 'sheet', label: 'Sheet', defaultSheetName: fallback }] : [];
+}
+
+/** Default values for every sheet field of a source, keyed by field. */
+export function defaultSheetNamesForSource(
+  source: Pick<MonthlyRunSourceDefinition, 'sheetFields' | 'defaultSheetName'>,
+): Record<string, string> {
+  return Object.fromEntries(
+    resolveMonthlySourceSheetFields(source).map((field) => [field.key, field.defaultSheetName]),
+  );
+}
+
 export function getMonthlyRunSheetNameOptions(params: {
   bindingSheetName?: string | null;
   defaultSheetName?: string | null;
@@ -388,18 +413,26 @@ export function retainAvailableSourceBindings(
  * to reach the binding itself, not just the dropdown. The workflow would have worked anyway (the
  * consuming task has the same `$default.sheet`), which is exactly why refusing was wrong.
  */
-export function applyDefaultSourceSheets<T extends Pick<MonthlyRunSourceDefinition, 'sourceKey' | 'defaultSheetName'>>(
+export function applyDefaultSourceSheets<
+  T extends Pick<MonthlyRunSourceDefinition, 'sourceKey' | 'defaultSheetName' | 'sheetFields'>,
+>(
   sourceDefinitions: ReadonlyArray<T>,
   bindings: Record<string, MonthlyRunSourceBinding>,
 ): Record<string, MonthlyRunSourceBinding> {
-  const defaults = new Map(
-    sourceDefinitions.map((source) => [source.sourceKey, String(source.defaultSheetName ?? '').trim()]),
+  const fieldsBySource = new Map(
+    sourceDefinitions.map((source) => [source.sourceKey, resolveMonthlySourceSheetFields(source)]),
   );
   return Object.fromEntries(
     Object.entries(bindings).map(([sourceKey, binding]) => {
-      if (binding.sheetName?.trim()) return [sourceKey, binding];
-      const fallback = defaults.get(sourceKey);
-      return [sourceKey, fallback ? { ...binding, sheetName: fallback } : binding];
+      const fields = fieldsBySource.get(sourceKey) ?? [];
+      if (!fields.length) return [sourceKey, binding];
+      const saved = binding.sheetNames ?? {};
+      const sheetNames: Record<string, string> = {};
+      fields.forEach((field, index) => {
+        const value = String(saved[field.key] ?? (index === 0 ? (binding.sheetName ?? '') : '')).trim();
+        sheetNames[field.key] = value || field.defaultSheetName;
+      });
+      return [sourceKey, { ...binding, sheetNames, sheetName: sheetNames[fields[0].key] }];
     }),
   );
 }
@@ -510,6 +543,7 @@ function sourceBindingsFromInstance(
           logicalPath: value.logicalPath ?? null,
           fileKey: value.logicalPath ?? null,
           sheetName: value.sheetName,
+          sheetNames: value.sheetNames ?? null,
         },
       ]),
   );
@@ -1068,43 +1102,6 @@ export function createMonthlyRunPage({
     </div>`;
   }
 
-  function renderBusinessSourceSheetControl(
-    source: MonthlyRunSourceDefinition,
-    binding: MonthlyRunSourceBinding | null,
-  ) {
-    const sheetState = binding?.fileId ? sourceSheetSummariesByFileId.get(binding.fileId) : null;
-    const model = getMonthlyRunSourceSheetControlModel({
-      allowSheetNameOverride: source.allowSheetNameOverride,
-      binding,
-      defaultSheetName: source.defaultSheetName,
-      sheets: sheetState?.sheets ?? [],
-    });
-    if (!model) return '';
-    void ensureSourceSheetSummaries(model.fileId);
-    const options = model.options
-      .map(
-        (sheetName) =>
-          `<option value="${escapeHtml(sheetName)}"${sheetName === model.selectedSheetName ? ' selected' : ''}>${escapeHtml(sheetName)}</option>`,
-      )
-      .join('');
-    const status = sheetState?.loading
-      ? `<span class="source-sheet-control__status">Loading...</span>`
-      : sheetState?.errorMessage
-        ? `<span class="source-sheet-control__status source-sheet-control__status--error" title="${escapeHtml(sheetState.errorMessage)}">${escapeHtml(sheetState.errorMessage)}</span>`
-        : '';
-    // The bordered group holds only the label + select; the status sits beside it so a long error
-    // message is not clipped by the group's rounded, overflow-hidden frame.
-    return `<span class="source-sheet-field">
-      <label class="source-sheet-control">
-        <span class="source-sheet-control__label">${escapeHtml(tt('inputSheet'))}</span>
-        <select class="search-input source-sheet-control__select" data-business-source-sheet="${escapeHtml(source.sourceKey)}"${sheetState?.loading ? ' disabled' : ''}>
-          ${options}
-        </select>
-      </label>
-      ${status}
-    </span>`;
-  }
-
   async function saveBusinessSourceSheet(sourceKey: string, sheetName: string) {
     const binding = selectedSources[sourceKey];
     const nextSheetName = sheetName.trim();
@@ -1142,7 +1139,7 @@ export function createMonthlyRunPage({
         const inheritedFile = inherited ? inheritedDisplayFile(inherited) : null;
         const shownFile: DisplayFile | null = file ?? inheritedFile;
         const uploaded = shownFile
-          ? `<div class="source-uploaded-inline">${renderUploadedFileCell(shownFile)}${file ? renderBusinessSourceSheetControl(source, binding) : ''}</div>`
+          ? `<div class="source-uploaded-inline">${renderUploadedFileCell(shownFile)}</div>`
           : `<div class="source-uploaded-inline"><span class="source-not-uploaded">${escapeHtml(source.required ? tt('notUploaded') : tt('optionalNotConfigured'))}</span></div>`;
         const uploadedTime = shownFile ? formatUploadedTimestamp(shownFile.createdAt ?? '') : '-';
         const actions = file
@@ -1343,65 +1340,49 @@ export function createMonthlyRunPage({
 
   function renderSourceSheetControl(source: MonthlyRunSourceDefinition, binding: MonthlyRunSourceBinding | null) {
     const selectedFileId = binding?.fileId ?? null;
-    const sheetState = selectedFileId ? sourceSheetSummariesByFileId.get(selectedFileId) : null;
-    if (selectedFileId) void ensureSourceSheetSummaries(selectedFileId);
-    const sheetOptions = getMonthlyRunSourceSheetControlModel({
-      allowSheetNameOverride: source.allowSheetNameOverride,
-      binding,
-      defaultSheetName: source.defaultSheetName,
-      sheets: sheetState?.sheets ?? [],
-    });
-    if (!sheetOptions) return '';
-    const currentSheet = sheetOptions.selectedSheetName;
+    if (!selectedFileId) return '';
+    const fields = resolveMonthlySourceSheetFields(source);
+    if (!fields.length) return '';
+
+    const sheetState = sourceSheetSummariesByFileId.get(selectedFileId);
+    void ensureSourceSheetSummaries(selectedFileId);
+    const availableSheets = (sheetState?.sheets ?? [])
+      .map((sheet) => sheet.sheetName.trim())
+      .filter((sheetName) => sheetName.length > 0);
+    const names = binding?.sheetNames ?? {};
     const hint = sheetState?.loading
       ? `<div class="monthly-run-source-card__sheet-hint">Loading workbook sheets...</div>`
       : sheetState?.errorMessage
         ? `<div class="monthly-run-source-card__sheet-hint monthly-run-source-card__sheet-hint--error">${escapeHtml(sheetState.errorMessage)}</div>`
         : '';
 
-    if (sheetOptions.options.length > 0) {
-      const options = sheetOptions.options
-        .map(
-          (sheetName) =>
-            `<option value="${escapeHtml(sheetName)}"${sheetName === currentSheet ? ' selected' : ''}>${escapeHtml(sheetName)}</option>`,
-        )
-        .join('');
-      return `
-        <label class="monthly-run-source-card__sheet">
-          <span>${escapeHtml(tt('sheetName'))}</span>
-          <select class="search-input" data-source-sheet="${escapeHtml(source.sourceKey)}">
-            ${options}
-          </select>
-        </label>
-        ${hint}
-      `;
-    }
-
-    return `
-      <label class="monthly-run-source-card__sheet">
-        <span>${escapeHtml(tt('sheetName'))}</span>
-        <input
-          class="search-input"
-          type="text"
-          value="${escapeHtml(currentSheet)}"
-          placeholder="${escapeHtml(source.defaultSheetName ?? 'Vesting Schedule')}"
-          data-source-sheet="${escapeHtml(source.sourceKey)}"
-        >
-      </label>
-      ${hint}
-    `;
+    return `${fields
+      .map((field) => {
+        const current = String(names[field.key] ?? '').trim() || field.defaultSheetName;
+        const options = (availableSheets.length ? availableSheets : [current])
+          .map(
+            (sheetName) =>
+              `<option value="${escapeHtml(sheetName)}"${sheetName === current ? ' selected' : ''}>${escapeHtml(sheetName)}</option>`,
+          )
+          .join('');
+        return `
+          <label class="monthly-run-source-card__sheet">
+            <span>${escapeHtml(field.label)}</span>
+            <select class="search-input" data-source-sheet-field="${escapeHtml(source.sourceKey)}:${escapeHtml(field.key)}">
+              ${options}
+            </select>
+          </label>`;
+      })
+      .join('')}${hint}`;
   }
 
   function renderSourceModal() {
     const month = el<HTMLInputElement>('monthlyRunMonth').value;
-    el('monthlyRunSourceModalMonth').textContent =
-      monthlyRunSourceFolders(activeSourceModalKey, month)[0] ?? monthFolder(month);
     const list = el('monthlyRunSourceList');
     const modalSources = getMonthlyRunModalSourceDefinitions(sourceDefinitions, activeSourceModalKey);
     list.innerHTML = modalSources
       .map((source) => {
         const binding = draftSources[source.sourceKey];
-        const file = getFileForBinding(binding);
         const candidateFiles = getMonthlyRunFileCandidatesForSource(
           source.sourceKey,
           files,
@@ -1420,18 +1401,18 @@ export function createMonthlyRunPage({
         return `
           <section class="monthly-run-source-card" data-source-key="${escapeHtml(source.sourceKey)}">
             <div class="monthly-run-source-card__header">
-              <div>
-                <h4>${escapeHtml(source.label)}</h4>
-                <p>${escapeHtml(source.description)}</p>
+              <div class="monthly-run-source-card__header-main">
+                <div class="monthly-run-source-card__title-row">
+                  <h4>${escapeHtml(source.label)}</h4>
+                  ${sourceFileNameTrigger(source, tt, 'text')}
+                </div>
+                <p class="monthly-run-source-card__description">${escapeHtml(sourceDescription(source, lang()))}</p>
                 ${!source.required ? `<p class="monthly-run-source-card__optional-hint">${escapeHtml(tt('optionalSourceHint'))}</p>` : ''}
               </div>
-              <span class="monthly-run-source-card__task">${escapeHtml(source.taskId)}</span>
-            </div>
-            <div class="monthly-run-source-card__current">
-              <span>${escapeHtml(tt('currentFile'))}</span>
-              <strong>${file ? escapeHtml(getFileDisplayName(file)) : escapeHtml(source.required ? tt('notConfigured') : tt('optionalNotConfigured'))}</strong>
+              ${sourceFileNameBody(source, tt)}
             </div>
             <div class="monthly-run-source-card__controls">
+              <span class="monthly-run-source-card__upload-prefix" title="${escapeHtml(monthFolder(month))}">${escapeHtml(monthFolder(month))}/</span>
               <select class="search-input monthly-run-source-card__select" data-source-select="${escapeHtml(source.sourceKey)}">
                 ${options}
               </select>
@@ -1440,12 +1421,6 @@ export function createMonthlyRunPage({
               </button>
             </div>
             ${renderSourceSheetControl(source, binding)}
-            <div class="monthly-run-source-card__hint">
-              <span>${escapeHtml(tt('defaultSheet'))}</span>
-              <strong>${escapeHtml(source.defaultSheetName ?? '-')}</strong>
-            </div>
-            ${sourceFileNameTrigger(source, tt)}
-            ${sourceFileNameBody(source, tt)}
           </section>
         `;
       })
@@ -1458,12 +1433,18 @@ export function createMonthlyRunPage({
         const fileId = select.value ? Number(select.value) : null;
         const source = sourceDefinitions.find((item) => item.sourceKey === sourceKey);
         const file = fileId ? getFileById(fileId) : null;
+        const previous = draftSources[sourceKey];
+        const fields = source ? resolveMonthlySourceSheetFields(source) : [];
+        const sheetNames = fileId
+          ? { ...defaultSheetNamesForSource(source ?? { defaultSheetName: null }), ...(previous?.sheetNames ?? {}) }
+          : null;
         draftSources[sourceKey] = fileId
           ? {
               fileId,
               logicalPath: file?.logicalPath ?? null,
               fileKey: file?.logicalPath ?? null,
-              sheetName: draftSources[sourceKey]?.sheetName ?? source?.defaultSheetName ?? null,
+              sheetNames,
+              sheetName: fields.length && sheetNames ? (sheetNames[fields[0].key] ?? null) : null,
             }
           : null;
         if (fileId) void ensureSourceSheetSummaries(fileId);
@@ -1471,15 +1452,20 @@ export function createMonthlyRunPage({
       });
     });
 
-    list.querySelectorAll<HTMLInputElement | HTMLSelectElement>('[data-source-sheet]').forEach((control) => {
-      const updateSheetName = () => {
-        const sourceKey = control.dataset.sourceSheet;
+    list.querySelectorAll<HTMLSelectElement>('[data-source-sheet-field]').forEach((control) => {
+      control.addEventListener('change', () => {
+        const [sourceKey, fieldKey] = String(control.dataset.sourceSheetField ?? '').split(':');
         const binding = sourceKey ? draftSources[sourceKey] : null;
-        if (!sourceKey || !binding) return;
-        draftSources[sourceKey] = { ...binding, sheetName: control.value };
-      };
-      control.addEventListener('input', updateSheetName);
-      control.addEventListener('change', updateSheetName);
+        if (!sourceKey || !fieldKey || !binding) return;
+        const source = sourceDefinitions.find((item) => item.sourceKey === sourceKey);
+        const fields = source ? resolveMonthlySourceSheetFields(source) : [];
+        const sheetNames = { ...(binding.sheetNames ?? {}), [fieldKey]: control.value };
+        draftSources[sourceKey] = {
+          ...binding,
+          sheetNames,
+          sheetName: sheetNames[fields[0]?.key ?? 'sheet'] ?? null,
+        };
+      });
     });
 
     list.querySelectorAll<HTMLButtonElement>('[data-source-upload]').forEach((button) => {
@@ -1528,11 +1514,14 @@ export function createMonthlyRunPage({
       await refreshFiles({ force: true });
       await refreshProductFiles({ force: true });
       const source = sourceDefinitions.find((item) => item.sourceKey === sourceKey);
+      const sourceFields = source ? resolveMonthlySourceSheetFields(source) : [];
+      const sheetNames = defaultSheetNamesForSource(source ?? { defaultSheetName: null });
       const binding = {
         fileId: data.file.id,
         logicalPath: data.file.logicalPath ?? null,
         fileKey: data.file.logicalPath ?? null,
-        sheetName: source?.defaultSheetName ?? null,
+        sheetNames,
+        sheetName: sourceFields.length ? (sheetNames[sourceFields[0].key] ?? null) : null,
       };
       draftSources[sourceKey] = binding;
       selectedSources[sourceKey] = binding;

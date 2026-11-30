@@ -1046,12 +1046,25 @@ export type MonthlyRunHistoryRecord = {
   }>;
 };
 
+/** One named sheet a source reads while computing (SERIES B needs the detail tab and the rollup tab). */
+export type MonthlyRunSourceSheetField = {
+  key: string;
+  label: string;
+  defaultSheetName: string;
+};
+
 export type MonthlyRunSourceDefinition = {
   sourceGroup: 'shareworks' | 'futu';
   sourceKey: string;
   taskId: string;
   label: string;
   description: string;
+  /**
+   * Every sheet this source reads while computing, with per-field defaults. The first field keeps
+   * the legacy `defaultSheetName` contract; sources without the array are treated as one implicit
+   * `sheet` field built from `defaultSheetName`.
+   */
+  sheetFields?: MonthlyRunSourceSheetField[];
   defaultSheetName?: string | null;
   allowSheetNameOverride?: boolean;
   required: boolean;
@@ -1072,7 +1085,10 @@ export type MonthlyRunSourceBinding = {
   fileId: number;
   logicalPath?: string | null;
   fileKey?: string | null;
+  /** Legacy single-sheet alias of `sheetNames[firstField]`. */
   sheetName?: string | null;
+  /** Named sheet values keyed by `MonthlyRunSourceSheetField.key`. */
+  sheetNames?: Record<string, string> | null;
 };
 
 export type MonthlyRunInstanceSourceValue = {
@@ -1080,6 +1096,8 @@ export type MonthlyRunInstanceSourceValue = {
   fileName: string | null;
   logicalPath?: string | null;
   sheetName: string | null;
+  /** Named sheet values; falls back to `{ [firstField]: sheetName }` for rows saved before this. */
+  sheetNames?: Record<string, string> | null;
 };
 
 export type MonthlyRunInstanceRecord = {

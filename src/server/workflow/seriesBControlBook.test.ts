@@ -78,7 +78,7 @@ test('Read SERIES B merges shareholder-level detail instead of summing the 43105
   const increment = byId.get('extract_series_b_increment');
   assert.equal(increment?.operatorCode, 'sheet.optional-range.extract');
   // The detail sheet is operator-selectable on the Monthly page, defaulting to the Process-Date sheet.
-  assert.equal(increment?.params.sheetName?.$fromRuntime, 'fileRefs.series_b.sheet');
+  assert.equal(increment?.params.sheetName?.$fromRuntime, 'fileRefs.series_b.sheets.detail');
   assert.equal(increment?.params.sheetName?.$default, 'CB Details Sort By Process Date');
   assert.equal(increment?.params.headerRow, 14);
 
@@ -94,7 +94,8 @@ test('Read SERIES B merges shareholder-level detail instead of summing the 43105
 
   // The rollup is the reconciliation input, never the source of the accumulated number.
   const rollup = byId.get('extract_series_b_rollup');
-  assert.equal(rollup?.params.sheetName, '43105');
+  assert.equal(rollup?.params.sheetName?.$fromRuntime, 'fileRefs.series_b.sheets.rollup');
+  assert.equal(rollup?.params.sheetName?.$default, '43105');
   const reconcile = byId.get('assert_series_b_reconciliation');
   assert.equal(reconcile?.operatorCode, 'dataframe.sql.assert');
   assert.equal(reconcile?.params.expectedValue, 1);

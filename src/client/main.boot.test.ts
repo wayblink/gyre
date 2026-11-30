@@ -299,16 +299,19 @@ test('the monthly source table renders a sheet selector that preselects the conf
     },
   ]);
 
-  const select = window.document.querySelector<HTMLSelectElement>(
-    '[data-business-source-sheet="incremental_futu_exercises"]',
+  // Sheet fields moved out of the table: the row shows the file only and the per-sheet sources are
+  // configured in the source modal, because one file can feed several sheets (SERIES B: detail +
+  // 43105 rollup) and a single picker in the table cannot describe that.
+  assert.equal(
+    window.document.querySelector('[data-business-source-sheet="incremental_futu_exercises"]'),
+    null,
+    'the source table must not render a sheet picker',
   );
-  assert.ok(select, 'an overridable source must render a sheet selector');
-  assert.deepEqual(
-    [...select.options].map((option) => option.value),
-    ['行权汇总数据', '行权明细数据'],
+  assert.equal(
+    window.document.querySelector('[data-source-sheet-field]'),
+    null,
+    'no per-field sheet controls in the source table',
   );
-  // The configured default is preselected, not the first sheet in the workbook.
-  assert.equal(select.value, '行权明细数据');
 });
 
 test('a stale workflow definition version blocks the monthly page with a bilingual error', async () => {
@@ -1190,23 +1193,13 @@ test('the uploaded-file cell keeps the file name on its own line above the sheet
   const cell = doc.querySelector('#monthlyRunSourcesBody tr .source-uploaded-cell');
   assert.ok(cell, 'the uploaded-file cell renders');
 
-  // The file name owns the first line and the sheet selector is stacked underneath it. On one line
-  // the fixed-width selector left the name a handful of characters ("Contro…").
   const inline = cell.firstElementChild;
   assert.equal(inline?.className, 'source-uploaded-inline');
-  const inlineChildren = [...(inline?.children ?? [])];
-  assert.deepEqual(
-    inlineChildren.map((child) => child.className),
-    ['source-file-actions', 'source-sheet-field'],
-    'file name comes first, the sheet selector is the second line',
-  );
-  assert.ok(inline?.querySelector('.source-file-actions .source-file-link'), 'the file name lives on line one');
-  assert.ok(inline?.querySelector('.source-sheet-field .source-sheet-control'), 'the sheet selector lives on line two');
+  assert.ok(inline?.querySelector('.source-file-actions .source-file-link'), 'the file name is shown');
+  // The sheet picker moved into the configuration modal; the table cell must not render one.
+  assert.equal(inline?.querySelector('.source-sheet-field'), null, 'no sheet selector inside the table cell');
+  assert.equal(inline?.querySelector('.source-sheet-control'), null, 'no sheet control inside the table cell');
 
-  // The sheet control keeps its bordered group with a short "Sheet" prefix, not a caption above a select.
-  assert.equal(inline?.querySelector('.source-sheet-control__label')?.textContent, 'Sheet');
-
-  // The copy button follows the file name directly; the link no longer grows to push it away.
   const actions = inline?.querySelector('.source-file-actions');
   const children = [...(actions?.children ?? [])];
   assert.deepEqual(
@@ -1214,24 +1207,13 @@ test('the uploaded-file cell keeps the file name on its own line above the sheet
     ['source-file-link', 'source-file-copy'],
     'copy button is the immediate sibling of the file name',
   );
+
   const css = readFileSync(new URL('../../css/style.css', import.meta.url), 'utf8');
-  const inlineRule = css.match(/\.source-uploaded-inline\s*\{[\s\S]*?\}/)?.[0] ?? '';
-  assert.match(inlineRule, /flex-direction:\s*column/, 'the name and the selector stack, they do not share a line');
   const linkRule = css.match(/\.source-file-link\s*\{[\s\S]*?\}/)?.[0] ?? '';
   assert.match(linkRule, /flex:\s*0 1 auto/, 'the file link must shrink-to-fit, not grow');
-
-  // The name gets the whole column on its own line, so the column stays wide and the selector keeps
-  // enough room for long sheet names (e.g. "!Option Plans Summary (Post-Gyr").
   assert.match(css, /\.source-table__col-uploaded\s*\{\s*width:\s*43%/, 'uploaded-file column widened');
-  assert.match(css, /\.source-sheet-control__select\s*\{[^}]*width:\s*320px/, 'sheet selector widened');
-
-  // Header and values must share the time column's left edge: right-aligning the shorter header
-  // label put it further right than the timestamps underneath.
   assert.doesNotMatch(css, /\.source-uploaded-time[^{]*\{[^}]*text-align:\s*right/, 'time is left-aligned');
-  assert.doesNotMatch(css, /source-col-time/, 'the right-aligned time header class is gone');
 
-  // Action buttons must be left-aligned: right-aligning them made "Select" drift to the far edge on
-  // rows that have no Delete button, so it never lined up with the rows that do.
   const actionsHtml = /<td>\$\{actions\}<\/td>/.test(
     readFileSync(new URL('./monthlyRunPage.ts', import.meta.url), 'utf8'),
   );

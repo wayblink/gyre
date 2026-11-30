@@ -3,7 +3,7 @@
   "name": "Gyre Cap Table Summary",
   "description": "\u57fa\u4e8e GyreESOP \u7ba1\u7406\u7cfb\u7edf\u9700\u6c42\u6587\u6863 0614 \u7684 Summary \u8ba1\u7b97\uff1aEQ Control Book\u3001Gyre Option Plans Summary SL\u3001Futu BCI Exercises \u4e09\u4e2a\u4e1a\u52a1\u8f93\u5165\u5206\u522b\u7ed1\u5b9a\u5bf9\u5e94\u62bd\u53d6\u8282\u70b9\uff1b\u5173\u952e\u8f93\u5165\u3001\u53e3\u5f84\u5e38\u6570\u3001\u6c47\u603b\u516c\u5f0f\u548c\u8f93\u51fa\u7ed3\u6784\u5747\u62c6\u5206\u65ad\u8a00\uff0c2025 BC Subplan transfer \u4f7f\u7528 EQ Control Book \u5f53\u6708\u8ba1\u7b97\u503c\u3002",
   "status": "active",
-  "version": 72,
+  "version": 75,
   "tasks": [
     {
       "x": 60,
@@ -1267,10 +1267,36 @@
             "sheet": {
               "type": "string",
               "label": "SERIES B sheet"
+            },
+            "sheets": {
+              "type": "object",
+              "label": "Sheets",
+              "properties": {
+                "detail": {
+                  "type": "string",
+                  "label": "Detail sheet"
+                },
+                "rollup": {
+                  "type": "string",
+                  "label": "Rollup sheet"
+                }
+              }
             }
           },
-          "description": "\u672c\u6708 SERIES B Control Book \u5bfc\u51fa\uff08SeriesB_Control_Books_Detail_Data_DD.MM.YYYY_HH.mm.xlsx\uff09\u3002\u7cfb\u7edf\u8bfb\u80a1\u4e1c\u7ea7\u660e\u7ec6\u5e76\u5165\u7d2f\u8ba1\u53f0\u8d26\uff0c\u7528 43105 \u6c47\u603b sheet \u5bf9\u8d26\uff1bSeries B Preferred Stock =\uff08\u7d2f\u8ba1 Shares Issued \u2212 \u7d2f\u8ba1 Shares Retired\uff09\u00d7 5\u3002Sheet \u9009\u660e\u7ec6\u9875\uff08CB Details Sort By Process Date \u6216 CB Details Sort By As-Of Date\uff0c\u4e24\u8005\u5185\u5bb9\u76f8\u540c\u3001\u5217\u987a\u5e8f\u4e0d\u540c\uff09\uff1b\u4e0d\u8981\u9009 43105\u2014\u2014\u5b83\u662f\u6c47\u603b\u9875\uff0c\u53ea\u7528\u4e8e\u5bf9\u8d26\u3002\u672a\u63d0\u4f9b\u65f6\u6708\u5ea6\u8fd0\u884c\u4f1a\u88ab\u62e6\u4e0b\uff08Missing source binding: series_b\uff09\u3002",
-          "fileTemplate": "SeriesB_Control_Books_Detail_Data_DD.MM.YYYY_HH.mm.xlsx"
+          "description": "\u672c\u6708 SERIES B \u80a1\u4e1c\u7ea7\u660e\u7ec6\u5bfc\u51fa\uff08SeriesB_Control_Books_Detail_Data_DD.MM.YYYY_HH.mm.xlsx\uff09\u3002\n\u8bfb\u53d6\u660e\u7ec6 sheet \u5e76\u5165\u7d2f\u79ef\u53f0\u8d26\uff0c\u518d\u7528 43105 \u6c47\u603b sheet \u5bf9\u8d26\u3002\n\u8d44\u672c\u7ed3\u6784\u53e3\u5f84\uff1aSeries B Preferred Stock =\uff08\u7d2f\u8ba1 Shares Issued \u2212 \u7d2f\u8ba1 Shares Retired\uff09\u00d7 5\u3002\n\u660e\u7ec6 sheet \u9009 CB Details Sort By Process Date \u6216 CB Details Sort By As-Of Date\uff08\u5185\u5bb9\u76f8\u540c\u3001\u5217\u987a\u5e8f\u4e0d\u540c\uff09\uff1b43105 \u662f\u6c47\u603b\u9875\uff0c\u53ea\u7528\u4e8e\u5bf9\u8d26\uff0c\u4e0d\u8981\u5f53\u660e\u7ec6\u9009\u3002\n\u672a\u63d0\u4f9b\u65f6\uff0c\u6708\u5ea6\u8fd0\u884c\u4f1a\u88ab\u62e6\u4e0b\u3002",
+          "fileTemplate": "SeriesB_Control_Books_Detail_Data_DD.MM.YYYY_HH.mm.xlsx",
+          "sheetFields": [
+            {
+              "key": "detail",
+              "label": "\u660e\u7ec6 Sheet\uff08\u53c2\u4e0e\u7d2f\u79ef\u4e0e\u51c0\u989d\u8ba1\u7b97\uff09",
+              "defaultSheetName": "CB Details Sort By Process Date"
+            },
+            {
+              "key": "rollup",
+              "label": "\u6c47\u603b Sheet\uff0843105\uff0c\u4ec5\u7528\u4e8e\u5bf9\u8d26\uff09",
+              "defaultSheetName": "43105"
+            }
+          ]
         },
         "base_control_book": {
           "type": "object",
@@ -1288,7 +1314,14 @@
               "label": "Base sheet"
             }
           },
-          "description": "\u5b8c\u6574\u7684 EQ Control Book\uff0c\u4f5c\u4e3a\u589e\u91cf\u5408\u5e76\u7684\u57fa\u8868\uff1b\u4e00\u822c\u7531\u4e0a\u6708\u7ed3\u679c\u81ea\u52a8\u5e26\u51fa\uff0c\u4e5f\u53ef\u624b\u52a8\u6362\u6210\u65b0\u7684 Cap Table \u6587\u4ef6\u3002"
+          "description": "\u4e0a\u6708\u5408\u5e76\u540e\u7684\u5b8c\u6574 EQ Control Book\uff0c\u4f5c\u4e3a\u672c\u6708\u589e\u91cf\u5408\u5e76\u7684\u57fa\u8868\u3002\n\u901a\u5e38\u81ea\u52a8\u5e26\u51fa\u4e0a\u6708\u7ed3\u679c\uff1b\u4e5f\u53ef\u4ee5\u624b\u52a8\u6362\u6210\u65b0\u7684 Cap Table \u6587\u4ef6\u3002",
+          "sheetFields": [
+            {
+              "key": "sheet",
+              "label": "Sheet",
+              "defaultSheetName": "EQ Control Book"
+            }
+          ]
         },
         "base_futu_exercises": {
           "type": "object",
@@ -1306,7 +1339,14 @@
               "label": "Base sheet"
             }
           },
-          "description": "\u5b8c\u6574\u7684 Futu BCI Exercises \u57fa\u8868\uff0c\u4f5c\u4e3a\u589e\u91cf\u5408\u5e76\u7684\u57fa\u8868\uff1b\u4e00\u822c\u7531\u4e0a\u6708\u7ed3\u679c\u81ea\u52a8\u5e26\u51fa\uff0c\u4e5f\u53ef\u624b\u52a8\u8bbe\u7f6e\u3002"
+          "description": "\u4e0a\u6708\u7684\u5b8c\u6574 Futu BCI Exercises \u57fa\u8868\uff0c\u4f5c\u4e3a\u589e\u91cf\u5408\u5e76\u7684\u57fa\u8868\u3002\n\u4e00\u822c\u7531\u4e0a\u6708\u7ed3\u679c\u81ea\u52a8\u5e26\u51fa\uff0c\u4e5f\u53ef\u4ee5\u624b\u52a8\u8bbe\u7f6e\u3002",
+          "sheetFields": [
+            {
+              "key": "sheet",
+              "label": "Sheet",
+              "defaultSheetName": "Futu BCI Exercises"
+            }
+          ]
         },
         "option_plans_summary": {
           "type": "object",
@@ -1323,8 +1363,15 @@
               "label": "Sheet"
             }
           },
-          "description": "\u5404\u8ba1\u5212\u7684 outstanding \u4e0e available \u80a1\u6570\uff0c\u7528\u4e8e\u8ba1\u7b97 Options Outstanding / Available\u3002",
-          "fileTemplate": "DD-M-YYYY_HH-mm-ss_MDT_Clone_Of_!Gyre_Option_Plans_Summary_SL.xlsx"
+          "description": "\u5404\u8ba1\u5212\u7684 outstanding \u4e0e available \u80a1\u6570\u3002\n\u7528\u4e8e\u8ba1\u7b97\u8d44\u672c\u7ed3\u6784\u8868\u7684 Options Outstanding / Available\u3002",
+          "fileTemplate": "DD-M-YYYY_HH-mm-ss_MDT_Clone_Of_!Gyre_Option_Plans_Summary_SL.xlsx",
+          "sheetFields": [
+            {
+              "key": "sheet",
+              "label": "Sheet",
+              "defaultSheetName": "!Option Plans Summary (Post-Gyr"
+            }
+          ]
         },
         "incremental_control_book": {
           "type": "object",
@@ -1341,8 +1388,15 @@
               "label": "Increment sheet"
             }
           },
-          "description": "\u672c\u6708 Control Book \u660e\u7ec6\u5bfc\u51fa\uff0c\u5408\u5e76\u8fdb\u57fa\u8868\uff1b\u62a5\u544a\u671f\u5fc5\u987b\u662f\u672c\u6708\uff0c\u5426\u5219\u8fd0\u884c\u4f1a\u88ab\u62e6\u4e0b\u3002\u672c\u6708\u5373\u4f7f\u6ca1\u6709\u65b0\u4ea4\u6613\u4e5f\u8981\u4e0a\u4f20\u5f53\u671f\u5bfc\u51fa\uff08\u5408\u5e76\u7ed3\u679c\u7b49\u4e8e\u57fa\u8868\uff09\uff0c\u672a\u63d0\u4f9b\u65f6\u6708\u5ea6\u8fd0\u884c\u4f1a\u88ab\u62e6\u4e0b\uff08Missing source binding: incremental_control_book\uff09\u3002",
-          "fileTemplate": "Control_Books_Detail_Data_DD.MM.YYYY_HH.mm.xlsx"
+          "description": "\u672c\u6708 Control Book \u660e\u7ec6\u5bfc\u51fa\uff0c\u5408\u5e76\u8fdb\u57fa\u8868\u2014\u2014\u62a5\u544a\u671f\u5fc5\u987b\u662f\u672c\u6708\u3002\n\u672c\u6708\u5373\u4f7f\u6ca1\u6709\u65b0\u4ea4\u6613\uff0c\u4e5f\u8981\u4e0a\u4f20\u5f53\u671f\u5bfc\u51fa\uff08\u5408\u5e76\u7ed3\u679c\u7b49\u4e8e\u57fa\u8868\uff09\u3002\n\u672a\u63d0\u4f9b\u65f6\uff0c\u6708\u5ea6\u8fd0\u884c\u4f1a\u88ab\u62e6\u4e0b\u3002",
+          "fileTemplate": "Control_Books_Detail_Data_DD.MM.YYYY_HH.mm.xlsx",
+          "sheetFields": [
+            {
+              "key": "sheet",
+              "label": "Sheet",
+              "defaultSheetName": "27591"
+            }
+          ]
         },
         "base_cancel_restore_report": {
           "type": "object",
@@ -1360,7 +1414,14 @@
               "label": "Base sheet"
             }
           },
-          "description": "\u4e0a\u6708\u5b8c\u6574\u7684\u53d6\u6d88\u4e0e\u6062\u590d\u57fa\u8868\uff0c\u9ed8\u8ba4\u7531\u4e0a\u6708\u5408\u5e76\u7ed3\u679c\u81ea\u52a8\u5ef6\u7eed\u3002"
+          "description": "\u4e0a\u6708\u7684\u5b8c\u6574\u53d6\u6d88\u4e0e\u6062\u590d\u57fa\u8868\u3002\n\u9ed8\u8ba4\u7531\u4e0a\u6708\u5408\u5e76\u7ed3\u679c\u81ea\u52a8\u5e26\u51fa\uff0c\u4e00\u822c\u65e0\u9700\u624b\u52a8\u8bbe\u7f6e\u3002",
+          "sheetFields": [
+            {
+              "key": "sheet",
+              "label": "Sheet",
+              "defaultSheetName": "\u53d6\u6d88\u4e0e\u6062\u590d\u660e\u7ec6"
+            }
+          ]
         },
         "incremental_futu_exercises": {
           "type": "object",
@@ -1377,8 +1438,15 @@
               "label": "Increment sheet"
             }
           },
-          "description": "\u5bcc\u9014\u300c\u5458\u5de5\u884c\u6743\u8bb0\u5f55\u300d\u5bfc\u51fa\u3002\u53d6\u5176\u4e2d\u7684\u300e\u884c\u6743\u6c47\u603b\u6570\u636e\u300fsheet\uff08\u4e00\u4eba\u4e00\u5929\u4e00\u884c\uff0c\u672b\u884c\u4e3a\u5408\u8ba1\uff09\u4f5c\u4e3a\u884c\u6743\u589e\u91cf\uff1a\u5b83\u4e0e\u57fa\u8868\u6309 \u5458\u5de5\u53f7+\u6388\u4e88\u7f16\u53f7+\u884c\u6743\u65e5\u671f \u5e42\u7b49\u5408\u5e76\uff0c\u540c\u65f6\u7528\u4e8e\u300c\u884c\u6743\u8bb0\u5f55\u300d\u9875\u7684 Futu \u89c6\u56fe\u3002\u4e0d\u8981\u9009\u300e\u884c\u6743\u660e\u7ec6\u6570\u636e\u300f\u2014\u2014\u90a3\u662f\u754c\u9762\u5bfc\u51fa\uff0c\u5217\u5951\u7ea6\u548c\u5206\u9875\u7a97\u53e3\u4f1a\u968f\u5bfc\u51fa\u72b6\u6001\u53d8\u5316\u3002",
-          "fileTemplate": "Gyre Therapeutics\u5458\u5de5\u884c\u6743\u8bb0\u5f55.xlsx"
+          "description": "\u5bcc\u9014\u300c\u5458\u5de5\u884c\u6743\u8bb0\u5f55\u300d\u5bfc\u51fa\u3002\n\u53d6\u5176\u4e2d\u7684\u300c\u884c\u6743\u6c47\u603b\u6570\u636e\u300dsheet\uff08\u4e00\u4eba\u4e00\u5929\u4e00\u884c\uff0c\u672a\u884c\u4e3a\u5408\u8ba1\uff09\u4f5c\u4e3a\u672c\u6708\u884c\u6743\u589e\u91cf\u3002\n\u4e0e\u57fa\u8868\u6309 \u5de5\u53f7 + \u6388\u4e88\u7f16\u53f7 + \u884c\u6743\u65e5\u671f \u5e42\u7b49\u5408\u5e76\uff0c\u540c\u65f6\u5237\u65b0\u300c\u884c\u6743\u8bb0\u5f55\u300d\u9875\u7684 Futu \u89c6\u56fe\u3002\n\u4e0d\u8981\u9009\u300c\u884c\u6743\u660e\u7ec6\u6570\u636e\u300d\u2014\u2014\u90a3\u662f\u754c\u9762\u5bfc\u51fa\uff0c\u5217\u5951\u7ea6\u548c\u5206\u9875\u7a97\u53e3\u4f1a\u968f\u5bfc\u51fa\u72b6\u6001\u53d8\u5316\u3002",
+          "fileTemplate": "Gyre Therapeutics\u5458\u5de5\u884c\u6743\u8bb0\u5f55.xlsx",
+          "sheetFields": [
+            {
+              "key": "sheet",
+              "label": "Sheet",
+              "defaultSheetName": "\u884c\u6743\u6c47\u603b\u6570\u636e"
+            }
+          ]
         },
         "previous_capitalization_summary": {
           "type": "object",
@@ -1390,7 +1458,14 @@
           "taskId": "extract_previous_capitalization_summary",
           "required": false,
           "optionalCategory": "inherit",
-          "description": "\u4e0a\u6708 Capitalization Summary\uff0c\u7531\u7cfb\u7edf\u6309\u4e0a\u6708\u4ea7\u51fa\u81ea\u52a8\u5f15\u5165\uff0c\u4ec5\u7528\u4e8e\u6821\u9a8c\u672c\u6708 Last Month\uff1b\u65e0\u9700\u4eba\u5de5\u4e0a\u4f20\uff0c\u6545\u4e0d\u5728\u8f93\u5165\u5217\u8868\u663e\u793a\u3002"
+          "description": "\u4e0a\u6708 Capitalization Summary\uff0c\u7531\u7cfb\u7edf\u6309\u4e0a\u6708\u4ea7\u51fa\u81ea\u52a8\u5f15\u5165\uff0c\u4ec5\u7528\u4e8e\u6821\u9a8c\u672c\u6708 Last Month\uff1b\u65e0\u9700\u4eba\u5de5\u4e0a\u4f20\uff0c\u6545\u4e0d\u5728\u8f93\u5165\u5217\u8868\u663e\u793a\u3002",
+          "sheetFields": [
+            {
+              "key": "sheet",
+              "label": "Sheet",
+              "defaultSheetName": "Capitalization Summary"
+            }
+          ]
         },
         "incremental_cancel_restore_report": {
           "type": "object",
@@ -1407,8 +1482,15 @@
               "label": "Increment sheet"
             }
           },
-          "description": "\u672c\u6708\u300c\u53d6\u6d88\u4e0e\u6062\u590d\u62a5\u8868\u300d\u660e\u7ec6\uff0c\u7528\u4e8e Plan Summary \u589e\u91cf\u5408\u5e76\uff0c\u540c\u65f6\u751f\u6210\u300c\u53d6\u6d88\u8bb0\u5f55\u300d\u9875\u7684\u5f53\u6708\u5feb\u7167\u3002",
-          "fileTemplate": "Gyre Therapeutics\u53d6\u6d88\u4e0e\u6062\u590d\u62a5\u8868.xlsx"
+          "description": "\u672c\u6708\u300c\u53d6\u6d88\u4e0e\u6062\u590d\u62a5\u8868\u300d\u660e\u7ec6\uff0c\u5408\u5e76\u8fdb\u57fa\u8868\u3002\n\u540c\u65f6\u751f\u6210\u300c\u53d6\u6d88\u8bb0\u5f55\u300d\u9875\u7684\u5f53\u6708\u5feb\u7167\u3002",
+          "fileTemplate": "Gyre Therapeutics\u53d6\u6d88\u4e0e\u6062\u590d\u62a5\u8868.xlsx",
+          "sheetFields": [
+            {
+              "key": "sheet",
+              "label": "Sheet",
+              "defaultSheetName": "\u53d6\u6d88\u4e0e\u6062\u590d\u660e\u7ec6"
+            }
+          ]
         },
         "exercise_record_shareworks": {
           "type": "object",
@@ -1426,8 +1508,15 @@
               "label": "Sheet"
             }
           },
-          "description": "Shareworks\u300cExecutive Awards OS Only\u300d\u5bfc\u51fa\uff0c\u7528\u4e8e\u300c\u884c\u6743\u8bb0\u5f55\u300d\u9875\u7684 Shareworks \u89c6\u56fe\uff1b\u672a\u63d0\u4f9b\u65f6\u8be5\u89c6\u56fe\u5f53\u6708\u4e3a\u7a7a\u3002",
-          "fileTemplate": "DD-M-YYYY_HH-mm-ss_MDT_!GYRE_Exec_Option_OS.xlsx"
+          "description": "Shareworks \u9ad8\u7ba1\u884c\u6743\u5bfc\u51fa\uff0c\u53d6\u300cExecutive Awards OS Only\u300dsheet\u3002\n\u7528\u4e8e\u5237\u65b0\u300c\u884c\u6743\u8bb0\u5f55\u300d\u9875\u7684 Shareworks \u89c6\u56fe\u3002",
+          "fileTemplate": "DD-M-YYYY_HH-mm-ss_MDT_!GYRE_Exec_Option_OS.xlsx",
+          "sheetFields": [
+            {
+              "key": "sheet",
+              "label": "Sheet",
+              "defaultSheetName": "Executive Awards OS Only"
+            }
+          ]
         },
         "sold_shares_futu": {
           "type": "object",
@@ -1445,13 +1534,20 @@
               "label": "Sheet"
             }
           },
-          "description": "\u5bcc\u9014\u300c\u51fa\u552e\u6c47\u603b\u300d\u5bfc\u51fa\uff0c\u7528\u4e8e\u300c\u5356\u51fa\u8bb0\u5f55\u300d\u9875\u7684\u5f53\u6708\u5feb\u7167\uff1b\u672a\u63d0\u4f9b\u65f6\u8be5\u9875\u5f53\u6708\u4e3a\u7a7a\u3002",
-          "fileTemplate": "Gyre Therapeutics-\u516c\u53f8\u51fa\u552e\u8bb0\u5f55YYYY-MM-DD-YYYY-MM-DD.xlsx"
+          "description": "\u5bcc\u9014\u300c\u5356\u51fa\u8bb0\u5f55\u300d\u5bfc\u51fa\uff0c\u53d6\u300c\u51fa\u552e\u6c47\u603b\u6570\u636e\u300dsheet\u3002\n\u7528\u4e8e\u5237\u65b0\u300c\u5356\u51fa\u8bb0\u5f55\u300d\u9875\u3002",
+          "fileTemplate": "Gyre Therapeutics-\u516c\u53f8\u51fa\u552e\u8bb0\u5f55YYYY-MM-DD-YYYY-MM-DD.xlsx",
+          "sheetFields": [
+            {
+              "key": "sheet",
+              "label": "Sheet",
+              "defaultSheetName": "\u51fa\u552e\u6c47\u603b\u6570\u636e"
+            }
+          ]
         },
         "shareworks_grants": {
           "type": "object",
           "label": "Shareworks Grant Record",
-          "description": "Shareworks\u300cOptions OS Detail by Plan\u300d\u5bfc\u51fa\uff0c\u7528\u4e8e\u300c\u6388\u4e88\u8bb0\u5f55\u300d\u9875\u7684 Shareworks \u89c6\u56fe\uff1b\u672a\u63d0\u4f9b\u65f6\u8be5\u89c6\u56fe\u5f53\u6708\u4e3a\u7a7a\u3002",
+          "description": "Shareworks \u6388\u4e88\u660e\u7ec6\u5bfc\u51fa\uff0c\u53d6\u300cPersonnel Summary\u300dsheet\u3002\n\u7528\u4e8e\u5237\u65b0\u300c\u6388\u4e88\u8bb0\u5f55\u300d\u9875\u7684 Shareworks \u89c6\u56fe\u3002",
           "defaultSheetName": "Personnel Summary (Options OS D",
           "allowSheetNameOverride": true,
           "required": false,
@@ -1464,12 +1560,19 @@
           "$label": "Shareworks Grant Record",
           "$default": {
             "sheet": "Personnel Summary (Options OS D"
-          }
+          },
+          "sheetFields": [
+            {
+              "key": "sheet",
+              "label": "Sheet",
+              "defaultSheetName": "Personnel Summary (Options OS D"
+            }
+          ]
         },
         "futu_grants": {
           "type": "object",
           "label": "Futu Grant Record",
-          "description": "\u5bcc\u9014\u300c\u6388\u4e88\u8bb0\u5f55\u300d\u5bfc\u51fa\uff0c\u7528\u4e8e\u300c\u6388\u4e88\u8bb0\u5f55\u300d\u9875\u7684 Futu \u89c6\u56fe\uff1b\u672a\u63d0\u4f9b\u65f6\u8be5\u89c6\u56fe\u5f53\u6708\u4e3a\u7a7a\u3002",
+          "description": "\u5bcc\u9014\u300c\u5458\u5de5\u6388\u4e88\u8bb0\u5f55\u300d\u5bfc\u51fa\uff0c\u53d6\u300c\u6388\u4e88\u8bb0\u5f55\u300dsheet\u3002\n\u7528\u4e8e\u5237\u65b0\u300c\u6388\u4e88\u8bb0\u5f55\u300d\u9875\u7684 Futu \u89c6\u56fe\u3002",
           "defaultSheetName": "\u6388\u4e88\u8bb0\u5f55",
           "allowSheetNameOverride": true,
           "required": false,
@@ -1482,7 +1585,14 @@
           "$default": {
             "sheet": "\u6388\u4e88\u8bb0\u5f55"
           },
-          "optionalCategory": "supplement"
+          "optionalCategory": "supplement",
+          "sheetFields": [
+            {
+              "key": "sheet",
+              "label": "Sheet",
+              "defaultSheetName": "\u6388\u4e88\u8bb0\u5f55"
+            }
+          ]
         },
         "sold_shares_base": {
           "type": "object",
@@ -1564,7 +1674,7 @@
               "label": "Base sheet"
             }
           },
-          "description": "\u4e0a\u6708\u7684 SERIES B \u7d2f\u79ef\u660e\u7ec6\u53f0\u8d26\uff08series_b/SeriesB_Control_Book_Base_yyyy_MM.xlsx\uff09\uff0c\u7531 Read SERIES B \u6bcf\u6708\u4ea7\u51fa\uff0c\u4e00\u822c\u81ea\u52a8\u5e26\u51fa\uff1b\u4e5f\u53ef\u4ee5\u624b\u52a8\u6362\u6210\u4e00\u4efd\u65b0\u7684\u7d2f\u79ef\u6587\u4ef6\u3002\u9996\u6b21\u8fd0\u884c\u6ca1\u6709 base \u65f6\uff0c\u76f4\u63a5\u7531\u5f53\u6708 SERIES B \u660e\u7ec6\u5bfc\u51fa\u5efa\u7acb\u3002",
+          "description": "\u4e0a\u6708\u7684 SERIES B \u7d2f\u79ef\u660e\u7ec6\u53f0\u8d26\uff08series_b/SeriesB_Control_Book_Base_yyyy_MM.xlsx\uff09\uff0c\u4e00\u822c\u81ea\u52a8\u5e26\u51fa\u3002\n\u9996\u6b21\u8fd0\u884c\u6ca1\u6709\u53f0\u8d26\u65f6\uff0c\u7531\u5f53\u6708\u660e\u7ec6\u5bfc\u51fa\u5efa\u7acb\u3002\n\u4e5f\u53ef\u4ee5\u624b\u52a8\u6362\u6210\u53e6\u4e00\u4efd\u7d2f\u79ef\u6587\u4ef6\u3002",
           "optionalCategory": "inherit"
         }
       }

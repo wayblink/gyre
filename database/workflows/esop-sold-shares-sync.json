@@ -3,7 +3,7 @@
   "name": "ESOP / Sold Shares Sync",
   "description": "读取 Futu 员工出售记录源工作簿的出售汇总数据，并替换 Sold Shares 展示数据。",
   "status": "active",
-  "version": 8,
+  "version": 10,
   "tasks": [
     {
       "x": 48,
@@ -19,7 +19,12 @@
           "$fromRuntime": "fileRefs.futu_sold_shares"
         },
         "headerRow": 1,
-        "sheetName": "出售汇总数据",
+        "sheetName": {
+          "$type": "string",
+          "$label": "Sheet",
+          "$default": "出售汇总数据",
+          "$fromRuntime": "fileRefs.futu_sold_shares.sheet"
+        },
         "dropTrailingEmptyRows": true,
         "emptyColumns": "姓名, 工号, 牛牛号, 用户ID, 在职状态, 关联人士身份, 财产转让所得税, 出售总数量, 成交总数量, 成交总金额（美元）, 财产转让所得总应税收入（美元）, 财产转让所得总应纳税额（美元）, 交易总费用（美元）, 成交净值（美元）, 授予成本（美元）, 行权/归属手续费（美元）, 本期合计代扣税额（美元）, 本期合计代扣税额（人民币）, 现金净收益(美元)"
       },
@@ -163,7 +168,13 @@
       "properties": {
         "futu_sold_shares": {
           "type": "object",
-          "label": "Futu employee sold-share source workbook"
+          "label": "Futu employee sold-share source workbook",
+          "properties": {
+            "sheet": {
+              "type": "string",
+              "label": "Sheet"
+            }
+          }
         },
         "base_sold_shares": {
           "type": "object",
@@ -185,5 +196,11 @@
       "description": "month 的下划线形式（YYYY_MM），用于输出文件名后缀。"
     }
   },
-  "runtimeParamsDefaults": {}
+  "runtimeParamsDefaults": {
+    "fileRefs": {
+      "futu_sold_shares": {
+        "sheet": "出售汇总数据"
+      }
+    }
+  }
 }

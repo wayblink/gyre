@@ -13,6 +13,7 @@ import {
   type MonthlyRunDb,
 } from './store.js';
 import { productFileRef } from '../workflow/fileSources.js';
+import { isRecord } from '../utils/json.js';
 import { toIsoTimestamp } from '../utils/timestamp.js';
 
 // Default monthly constants. They seed a new instance row and are inherited month to month; the run
@@ -93,7 +94,7 @@ async function loadInstanceSources(
   const byInstance = new Map<number, Record<string, MonthlyRunInstanceSourceValue>>();
   if (!instanceIds.length) return byInstance;
   const rows = await db.query<Record<string, unknown>>(
-    `select s.instance_id, s.source_key, s.file_id, s.sheet_name,
+    `select s.instance_id, s.source_key, s.file_id, s.sheet_name, s.sheet_names_json,
             f.original_name as file_name, f.logical_path
        from monthly_run_instance_sources s
        left join product_files f on f.id = s.file_id
@@ -108,6 +109,7 @@ async function loadInstanceSources(
       fileName: row.file_name ? String(row.file_name) : null,
       logicalPath: row.logical_path ? String(row.logical_path) : null,
       sheetName: row.sheet_name ? String(row.sheet_name) : null,
+      sheetNames: isRecord(row.sheet_names_json) ? (row.sheet_names_json as Record<string, string>) : null,
     };
     byInstance.set(instanceId, map);
   }
@@ -415,7 +417,9 @@ export async function upsertMonthlyRunInstance(
   if (params.sources) {
     for (const [sourceKey, binding] of Object.entries(params.sources)) {
       const fileId = binding ? await resolveMonthlyRunSourceFileId(db, binding) : null;
-      const sheetName = binding?.sheetName?.trim() || null;
+      const sheetNames = binding?.sheetNames && Object.keys(binding.sheetNames).length > 0 ? binding.sheetNames : null;
+      const sheetName =
+        binding?.sheetName?.trim() || (sheetNames ? String(Object.values(sheetNames)[0] ?? '') || null : null);
       if (fileId === null && !sheetName) {
         await db.execute('delete from monthly_run_instance_sources where instance_id = $1 and source_key = $2', [
           existing.id,
@@ -424,11 +428,13 @@ export async function upsertMonthlyRunInstance(
         continue;
       }
       await db.execute(
-        `insert into monthly_run_instance_sources (instance_id, source_key, file_id, sheet_name)
-         values ($1, $2, $3, $4)
+        `insert into monthly_run_instance_sources (instance_id, source_key, file_id, sheet_name, sheet_names_json)
+         values ($1, $2, $3, $4, $5::jsonb)
          on conflict (instance_id, source_key)
-           do update set file_id = excluded.file_id, sheet_name = excluded.sheet_name`,
-        [existing.id, sourceKey, fileId, sheetName],
+           do update set file_id = excluded.file_id,
+                         sheet_name = excluded.sheet_name,
+                         sheet_names_json = excluded.sheet_names_json`,
+        [existing.id, sourceKey, fileId, sheetName, sheetNames ? JSON.stringify(sheetNames) : null],
       );
     }
   }
@@ -453,6 +459,7 @@ export function monthlyRunInstanceToRuntimeParameters(instance: MonthlyRunInstan
     const fileRef = productFileRef(fileKey) as Record<string, unknown>;
     const sheet = value.sheetName?.trim();
     if (sheet) fileRef.sheet = sheet;
+    if (value.sheetNames && Object.keys(value.sheetNames).length > 0) fileRef.sheets = value.sheetNames;
     fileRefs[sourceKey] = fileRef;
   }
   // Migrate instances created before the cancel/restore source split. The old

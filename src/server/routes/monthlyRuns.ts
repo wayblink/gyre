@@ -99,6 +99,9 @@ const monthlyRunInstanceUpsertSchema = z.object({
           logicalPath: z.string().trim().min(1).max(1024).nullable().optional(),
           fileKey: z.string().trim().min(1).max(1024).nullable().optional(),
           sheetName: z.string().trim().min(1).max(255).nullable().optional(),
+          // Named sheet fields (SERIES B: detail + rollup). Without this declaration zod strips
+          // the map and the run would silently fall back to the defaults.
+          sheetNames: z.record(z.string(), z.string().trim().min(1).max(255)).nullable().optional(),
         })
         .nullable(),
     )
@@ -218,6 +221,17 @@ async function assertMonthlyRunInstanceReady(
  * disagree about which base a month reads. The page only knows the instance's saved bindings, which
  * is why these sources used to show "not configured" while the run consumed a real file.
  */
+
+/** Sheet fields a source declares; sources without the array keep the legacy single `sheet` field. */
+function resolveSourceSheetFields(definition: {
+  sheetFields?: Array<{ key: string; label: string; defaultSheetName: string }>;
+  defaultSheetName?: string | null;
+}): Array<{ key: string; label: string; defaultSheetName: string }> {
+  if (definition.sheetFields?.length) return definition.sheetFields;
+  const fallback = String(definition.defaultSheetName ?? '').trim();
+  return fallback ? [{ key: 'sheet', label: 'Sheet', defaultSheetName: fallback }] : [];
+}
+
 async function resolveMonthlyRuntimeParameters(
   db: RouteContext['db'],
   instance: MonthlyRunInstanceRecord,
@@ -245,6 +259,35 @@ async function resolveMonthlyRuntimeParameters(
   if (runtimeFileRefs) {
     for (const sourceKey of Object.keys(runtimeFileRefs)) {
       if (!declaredSources.has(sourceKey)) delete runtimeFileRefs[sourceKey];
+    }
+  }
+
+  // Normalise each source's sheet list: named sheets come from the saved binding, fall back to the
+  // definition defaults, and the legacy single `sheet` always mirrors the first field. Tasks that
+  // still read fileRefs.<key>.sheet therefore see the first field, while SERIES B reads both entries.
+  if (runtimeFileRefs) {
+    const sourceDefinitions = monthlySourcesFromSchema(schemaRow?.runtime_params_schema_json);
+    const definitionsByKey = new Map(sourceDefinitions.map((source) => [source.sourceKey, source]));
+    for (const [sourceKey, raw] of Object.entries(runtimeFileRefs)) {
+      if (!isRecord(raw)) continue;
+      const definition = definitionsByKey.get(sourceKey);
+      if (!definition) continue;
+      const fields = resolveSourceSheetFields(definition);
+      if (!fields.length) continue;
+      const savedSheets = isRecord((raw as { sheets?: unknown }).sheets)
+        ? ((raw as { sheets: Record<string, unknown> }).sheets as Record<string, unknown>)
+        : {};
+      const legacySheet = String((raw as { sheet?: unknown }).sheet ?? '').trim();
+      const sheets: Record<string, string> = {};
+      fields.forEach((field, index) => {
+        const value = String(savedSheets[field.key] ?? (index === 0 ? legacySheet : '')).trim();
+        sheets[field.key] = value || field.defaultSheetName;
+      });
+      // Only sources that genuinely read several sheets carry the map; a single-sheet source keeps
+      // the legacy shape so its schema does not have to declare `sheets` too.
+      if (fields.length > 1) (raw as Record<string, unknown>).sheets = sheets;
+      else delete (raw as Record<string, unknown>).sheets;
+      (raw as Record<string, unknown>).sheet = sheets[fields[0].key];
     }
   }
 

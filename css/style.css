@@ -10738,9 +10738,16 @@ textarea.form-input {
 
 .monthly-run-source-card__header {
     display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: var(--space-4);
+    flex-direction: column;
+    gap: var(--space-2);
+}
+
+/* Source title and the expected file name share the first line. */
+.monthly-run-source-card__title-row {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: var(--space-3);
 }
 
 .monthly-run-source-card__header h4 {
@@ -10754,6 +10761,35 @@ textarea.form-input {
     color: var(--text-secondary);
     font-size: var(--text-sm);
     line-height: 1.5;
+}
+
+/* The purpose text is written as short points, one per line. */
+.monthly-run-source-card__description {
+    white-space: pre-line;
+}
+
+/* Expected file name as text next to the title (click to expand the full pattern). */
+.source-file-template__trigger--text {
+    width: auto;
+    height: auto;
+    padding: 2px 8px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--text-muted);
+    font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+    font-size: var(--text-xs);
+    line-height: 1.4;
+    text-decoration: underline dotted;
+    text-underline-offset: 3px;
+}
+
+/* Expanded pattern sits under the title row, not inside it. */
+.monthly-run-source-card .source-file-template__body {
+    grid-column: auto;
+    grid-row: auto;
+    display: flex;
+    margin-top: 2px;
 }
 
 .monthly-run-source-card__task {
@@ -10790,9 +10826,21 @@ textarea.form-input {
 
 .monthly-run-source-card__controls {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: auto minmax(0, 1fr) auto;
     gap: var(--space-3);
     margin-top: var(--space-4);
+}
+
+/* Fixed upload directory shown before the file selector ("input/2026-08/"). */
+.monthly-run-source-card__upload-prefix {
+    align-self: center;
+    color: var(--text-muted);
+    font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+    font-size: var(--text-xs);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 220px;
 }
 
 .monthly-run-source-card__select {
@@ -10801,7 +10849,7 @@ textarea.form-input {
 
 .monthly-run-source-card__sheet {
     display: grid;
-    grid-template-columns: 120px minmax(0, 1fr);
+    grid-template-columns: 240px minmax(0, 1fr);
     align-items: center;
     gap: var(--space-3);
     margin-top: var(--space-4);

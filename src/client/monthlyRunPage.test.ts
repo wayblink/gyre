@@ -320,14 +320,26 @@ const SHEET_SOURCE = {
 test('applyDefaultSourceSheets backfills the configured default into a sheetless binding', () => {
   assert.deepEqual(
     applyDefaultSourceSheets([SHEET_SOURCE], { incremental_futu_exercises: { fileId: 162, sheetName: null } }),
-    { incremental_futu_exercises: { fileId: 162, sheetName: '行权明细数据' } },
+    {
+      incremental_futu_exercises: {
+        fileId: 162,
+        sheetName: '行权明细数据',
+        sheetNames: { sheet: '行权明细数据' },
+      },
+    },
   );
   // A sheet the operator picked wins over the default.
   assert.deepEqual(
     applyDefaultSourceSheets([SHEET_SOURCE], {
       incremental_futu_exercises: { fileId: 162, sheetName: '行权汇总数据' },
     }),
-    { incremental_futu_exercises: { fileId: 162, sheetName: '行权汇总数据' } },
+    {
+      incremental_futu_exercises: {
+        fileId: 162,
+        sheetName: '行权汇总数据',
+        sheetNames: { sheet: '行权汇总数据' },
+      },
+    },
   );
   // A source with no default is left alone rather than gaining an empty string.
   assert.deepEqual(

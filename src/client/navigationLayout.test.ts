@@ -379,7 +379,7 @@ test('Grant Record workflow uses the Shareworks source workbook contract', () =>
   const project = grantRecordWorkflow.tasks.find((task) => task.id === 'project_shareworks_grants_columns');
   const schemaGuard = project?.inputs?.input1?.guards?.find((guard) => guard.type === 'dataframe.schema.assert');
 
-  assert.equal(grantRecordWorkflow.version, 13);
+  assert.equal(grantRecordWorkflow.version, 15);
   // Both sources are optional in the workflow, so the page entry must not demand them either.
   for (const key of ['futu_grants', 'shareworks_grants']) {
     assert.equal(
@@ -389,7 +389,10 @@ test('Grant Record workflow uses the Shareworks source workbook contract', () =>
       `${key} must be optional`,
     );
   }
-  assert.equal(extract?.params?.sheetName, 'Personnel Summary (Options OS D');
+  // The sheet is operator-selectable on the Monthly page; the fixed name is only the default.
+  const sheetParam = extract?.params?.sheetName as { $fromRuntime?: string; $default?: string } | undefined;
+  assert.equal(sheetParam?.$fromRuntime, 'fileRefs.shareworks_grants.sheet');
+  assert.equal(sheetParam?.$default, 'Personnel Summary (Options OS D');
   assert.equal(extract?.params?.headerRow, 2);
   // The source is optional now, so the extract yields an empty frame instead of failing — and that
   // frame must still declare the columns the projection reads, or the SQL breaks on a missing file.
@@ -562,10 +565,11 @@ test('Sold Shares workflow reads the Futu source workbook summary sheet', () => 
     'utf8',
   );
 
-  assert.match(soldSharesWorkflow, /"version": 8/);
+  assert.match(soldSharesWorkflow, /"version": 10/);
   assert.match(soldSharesWorkflow, /sheet\.optional-range\.extract/);
   assert.match(soldSharesWorkflow, /"month"/);
-  assert.match(soldSharesWorkflow, /"sheetName": "出售汇总数据"/);
+  assert.match(soldSharesWorkflow, /"\$default": "出售汇总数据"/);
+  assert.match(soldSharesWorkflow, /"\$fromRuntime": "fileRefs\.futu_sold_shares\.sheet"/);
   assert.match(soldSharesWorkflow, /Futu employee sold-share source workbook/);
   assert.match(soldSharesWorkflow, /出售汇总数据 Sheet/);
   assert.match(soldSharesWorkflow, /"sourceKey": "futu_sold_shares"/);

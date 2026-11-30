@@ -3,7 +3,7 @@
   "name": "ESOP / Exercise to Date Sync",
   "description": "读取 Futu 员工行权记录源工作簿的行权汇总数据（中文『行权汇总数据』或 Cap Table 的英文 `Futu BCI Exercises to Date`），按「截至当月」合并进 Exercise Record 展示数据。",
   "status": "active",
-  "version": 14,
+  "version": 16,
   "tasks": [
     {
       "x": 48,
@@ -218,7 +218,12 @@
           "$fromRuntime": "fileRefs.shareworks_exercises"
         },
         "headerRow": 2,
-        "sheetName": "Executive Awards OS Only",
+        "sheetName": {
+          "$type": "string",
+          "$label": "Sheet",
+          "$default": "Executive Awards OS Only",
+          "$fromRuntime": "fileRefs.shareworks_exercises.sheet"
+        },
         "dropTrailingEmptyRows": true,
         "emptyColumns": "Last Name, First Name, Middle Name, Plan Name, Grant Type, Employee Grant Number, Grant Date, No. of Shares Granted, Exercise Price per Share, Vesting Schedule, Vesting Start Date, Original VCD (assumed grants), Expire Date, Early Exercise Allowed, No. of Shares Vested, No. of Shares Unvested, Shares Exercised / Released, Shares Subject To Repurchase, Shares Cancelled/Expired, Shares Outstanding, Outstanding Vested/Exercisable, Outstanding Unvested"
       },
@@ -354,7 +359,13 @@
         },
         "shareworks_exercises": {
           "type": "object",
-          "label": "Shareworks Exec Option OS"
+          "label": "Shareworks Exec Option OS",
+          "properties": {
+            "sheet": {
+              "type": "string",
+              "label": "Sheet"
+            }
+          }
         },
         "base_exercise_futu": {
           "type": "object",
@@ -383,5 +394,11 @@
       "description": "month 的下划线形式（YYYY_MM），用于输出文件名后缀。"
     }
   },
-  "runtimeParamsDefaults": {}
+  "runtimeParamsDefaults": {
+    "fileRefs": {
+      "shareworks_exercises": {
+        "sheet": "Executive Awards OS Only"
+      }
+    }
+  }
 }
