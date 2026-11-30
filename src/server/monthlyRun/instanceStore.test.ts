@@ -152,6 +152,29 @@ test('runtime parameters drop the legacy single Futu source so a stale binding c
   assert.deepEqual(Object.keys(runtime.fileRefs as Record<string, unknown>), ['base_futu_exercises']);
 });
 
+test('runtime parameters drop the retired BC Subplan transfer source so an old month stays runnable', () => {
+  const instance = instanceRecord({
+    bc_subplan_transfer: {
+      fileId: 6,
+      fileName: 'transfer.xlsx',
+      logicalPath: 'input/2026-01/transfer.xlsx',
+      sheetName: 'Vesting Schedule',
+    },
+    option_plans_summary: {
+      fileId: 4,
+      fileName: 'options.xlsx',
+      logicalPath: 'input/2026-01/options.xlsx',
+      sheetName: null,
+    },
+  });
+
+  const runtime = monthlyRunInstanceToRuntimeParameters(instance);
+
+  // The definition's runtime schema no longer declares bc_subplan_transfer; carrying the stale
+  // binding into the run would fail validation with "Unknown runtime parameter".
+  assert.deepEqual(Object.keys(runtime.fileRefs as Record<string, unknown>), ['option_plans_summary']);
+});
+
 test('latest monthly output selects the newest successful execution with an existing result file', async () => {
   const calls: Array<{ text: string; params?: unknown[] }> = [];
   const db: MonthlyRunDb = {

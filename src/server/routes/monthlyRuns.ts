@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { isRecord } from '../utils/json.js';
+import { isRecord, parseJson } from '../utils/json.js';
 import {
   attachWorkflowRunToMonthlyHistory,
   createMonthlyRunHistory,
@@ -223,6 +223,30 @@ async function resolveMonthlyRuntimeParameters(
   instance: MonthlyRunInstanceRecord,
 ): Promise<WorkflowRuntimeParameters> {
   const resolvedRuntimeParameters: WorkflowRuntimeParameters = monthlyRunInstanceToRuntimeParameters(instance);
+
+  // Belt and braces: even if a retired source key is not in the explicit list above (or a future
+  // one is retired), drop every fileRef the current definition no longer declares. The runtime
+  // validator rejects unknown keys and would abort the whole month with
+  // "Unknown runtime parameter: fileRefs.<key>" instead of ignoring a stale binding.
+  const schemaRow = await db.queryOne<{ runtime_params_schema_json: unknown }>(
+    'select runtime_params_schema_json from workflow_definitions where code = $1',
+    [MONTHLY_WORKFLOW_CODE],
+  );
+  const declaredSources = new Set(
+    Object.keys(
+      (
+        parseJson<Record<string, unknown>>(schemaRow?.runtime_params_schema_json, {}) as {
+          fileRefs?: { properties?: Record<string, unknown> };
+        }
+      ).fileRefs?.properties ?? {},
+    ),
+  );
+  const runtimeFileRefs = resolvedRuntimeParameters.fileRefs as Record<string, unknown> | undefined;
+  if (runtimeFileRefs) {
+    for (const sourceKey of Object.keys(runtimeFileRefs)) {
+      if (!declaredSources.has(sourceKey)) delete runtimeFileRefs[sourceKey];
+    }
+  }
 
   // Previous Capitalization Summary 由业务自动引入：若上一个月的月度执行已产出汇总表，则用它作为
   // 本源（用于校验本月 EQ Control Book 的 Last Month）；无则置空、跳过对账校验。该源在 UI 隐藏。
