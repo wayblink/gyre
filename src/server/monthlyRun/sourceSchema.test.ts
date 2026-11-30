@@ -20,10 +20,11 @@ test('monthly input sources render in the order the workflow definition declares
     [
       'Control Book Summary',
       'Control Book Detail',
-      'SERIES B Control Book',
       // The accumulated Series B ledger the run carries over; shown so the operator can see which
-      // base this month will merge into (and swap it if the chain ever has to be re-seeded).
+      // base this month will merge into (and swap it if the chain ever has to be re-seeded). It sits
+      // above the detail export it accumulates.
       'SERIES B Control Book Summary',
+      'SERIES B Control Book',
       'Gyre Option Plans Summary',
       'Futu Exercises Summary',
       'Futu Exercise Record',
@@ -147,6 +148,7 @@ test('monthly input sources distinguish required business files from optional in
   assert.equal(byKey.get('base_series_b')?.hidden, false, 'the Series B base is a visible inherit row');
   // A required source must not still be tagged as an optional supplement.
   assert.equal(byKey.get('series_b')?.optionalCategory, undefined);
+  assert.equal(byKey.get('futu_grants')?.optionalCategory, 'supplement');
 });
 
 test('the monthly workflow no longer reads a 2025 BC Subplan Transfer input', () => {
