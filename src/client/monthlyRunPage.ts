@@ -242,7 +242,7 @@ function sourceDescription(source: MonthlyRunSourceDefinition, language: AppLang
  * and this constant together. A mismatch blocks the page and the run instead of silently rendering
  * inputs the workflow no longer reads.
  */
-export const MONTHLY_WORKFLOW_VERSION = 69;
+export const MONTHLY_WORKFLOW_VERSION = 71;
 
 /**
  * Compares the workflow definition version reported by the API against the version this page was
@@ -1282,6 +1282,17 @@ export function createMonthlyRunPage({
     info.innerHTML = `${hints.map((hint) => `<span>${escapeHtml(hint)}</span>`).join('')}${configuredPills}`;
   }
 
+  /** Scroll the source config modal to one row and flash it, so a "missing file" message points somewhere. */
+  function focusSourceCard(sourceKey: string): void {
+    const card = document.querySelector<HTMLElement>(`[data-source-key="${CSS.escape(sourceKey)}"]`);
+    if (!card) return;
+    card.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    card.classList.remove('is-attention');
+    void card.offsetWidth;
+    card.classList.add('is-attention');
+    window.setTimeout(() => card.classList.remove('is-attention'), 2200);
+  }
+
   function openSourceModal(focusSourceKey?: string) {
     if (workflowVersionMismatch) {
       // No inputs can be configured for a definition this page does not know.
@@ -1568,12 +1579,12 @@ export function createMonthlyRunPage({
     // Same guard as the run button, so the modal and the button cannot disagree about what is missing.
     const incomplete = findIncompleteMonthlySource(modalSources, draftSources);
     if (incomplete) {
-      notify(
-        incomplete.missing === 'file'
-          ? `${tt('chooseFileFor')} ${incomplete.label}`
-          : `${tt('sheetNameRequired')}: ${incomplete.label}`,
-        { type: 'warning' },
-      );
+      if (incomplete.missing === 'file') {
+        notify(`「${incomplete.label}」${tt('chooseFileFor')}`, { type: 'warning' });
+        focusSourceCard(incomplete.sourceKey);
+      } else {
+        notify(`${tt('sheetNameRequired')}: ${incomplete.label}`, { type: 'warning' });
+      }
       return;
     }
     isSavingSources = true;
@@ -1614,12 +1625,12 @@ export function createMonthlyRunPage({
     // Hidden sources are system-supplied, so they are never an operator-side gap.
     const incomplete = findIncompleteMonthlySource(getMonthlyRunVisibleSources(sourceDefinitions), selectedSources);
     if (incomplete) {
-      notify(
-        incomplete.missing === 'file'
-          ? `${tt('chooseFileFor')} ${incomplete.label}`
-          : `${tt('sheetNameRequired')}: ${incomplete.label}`,
-        { type: 'warning' },
-      );
+      if (incomplete.missing === 'file') {
+        notify(`「${incomplete.label}」${tt('chooseFileFor')}`, { type: 'warning' });
+        openSourceModal(incomplete.sourceKey);
+      } else {
+        notify(`${tt('sheetNameRequired')}: ${incomplete.label}`, { type: 'warning' });
+      }
       return;
     }
     if (isRunning) return;

@@ -10714,6 +10714,20 @@ textarea.form-input {
     gap: var(--space-4);
 }
 
+/* Flashed when a "missing file" warning points at one source card in the config modal. */
+.monthly-run-source-card.is-attention {
+  animation: monthly-source-attention 2.2s ease;
+}
+
+@keyframes monthly-source-attention {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(245, 158, 11, 0);
+  }
+  20%, 70% {
+    box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.28);
+  }
+}
+
 .monthly-run-source-card {
     border: 1px solid var(--border-default);
     border-radius: var(--radius-xl);

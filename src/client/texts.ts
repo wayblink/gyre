@@ -419,7 +419,10 @@ export const TEXTS = {
       'zh-CN': '已删除 {label} 的 Uploaded file 配置',
       'en-US': 'Deleted the Uploaded file configuration for {label}',
     },
-    chooseFileFor: { 'zh-CN': '请先为', 'en-US': 'Please select a file for' },
+    chooseFileFor: {
+      'zh-CN': '还没选文件，无法继续：请点这一行的「选择」按钮挑一个文件',
+      'en-US': 'has no file yet — click "Select" on this row and pick one',
+    },
     uploadingInputTitle: { 'zh-CN': '正在上传月度输入文件', 'en-US': 'Uploading monthly input' },
     workflowVersionMismatch: {
       'zh-CN':

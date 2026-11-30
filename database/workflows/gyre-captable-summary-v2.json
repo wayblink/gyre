@@ -3,11 +3,11 @@
   "name": "Gyre Cap Table Summary",
   "description": "\u57fa\u4e8e GyreESOP \u7ba1\u7406\u7cfb\u7edf\u9700\u6c42\u6587\u6863 0614 \u7684 Summary \u8ba1\u7b97\uff1aEQ Control Book\u3001Gyre Option Plans Summary SL\u3001Futu BCI Exercises \u4e09\u4e2a\u4e1a\u52a1\u8f93\u5165\u5206\u522b\u7ed1\u5b9a\u5bf9\u5e94\u62bd\u53d6\u8282\u70b9\uff1b\u5173\u952e\u8f93\u5165\u3001\u53e3\u5f84\u5e38\u6570\u3001\u6c47\u603b\u516c\u5f0f\u548c\u8f93\u51fa\u7ed3\u6784\u5747\u62c6\u5206\u65ad\u8a00\uff0c2025 BC Subplan transfer \u4f7f\u7528 EQ Control Book \u5f53\u6708\u8ba1\u7b97\u503c\u3002",
   "status": "active",
-  "version": 69,
+  "version": 71,
   "tasks": [
     {
-      "x": 48,
-      "y": 48,
+      "x": 60,
+      "y": 60,
       "id": "invoke_control_book_merge",
       "name": "Invoke EQ Control Book Incremental Merge",
       "inputs": {},
@@ -43,36 +43,8 @@
       "operatorVersion": "1.0.0"
     },
     {
-      "x": 48,
-      "y": 452,
-      "id": "extract_previous_capitalization_summary",
-      "name": "Extract Previous Capitalization Summary",
-      "inputs": {},
-      "params": {
-        "range": "A1:E30",
-        "fileRef": {
-          "$type": "object",
-          "$label": "Previous capitalization summary workbook",
-          "$default": {},
-          "$fromRuntime": "fileRefs.previous_capitalization_summary"
-        },
-        "headerRow": 1,
-        "sheetName": {
-          "$type": "string",
-          "$label": "Sheet",
-          "$default": "Capitalization Summary",
-          "$fromRuntime": "fileRefs.previous_capitalization_summary.sheet"
-        },
-        "dropTrailingEmptyRows": true
-      },
-      "dependsOn": [],
-      "description": "\u53ef\u9009\u62bd\u53d6\u4e0a\u4e00\u4e2a\u6708\u7684 Capitalization Summary\uff1b\u672a\u914d\u7f6e\u6587\u4ef6\u65f6\u8f93\u51fa\u7a7a dataframe\uff0c\u4e0d\u963b\u65ad workflow\u3002",
-      "operatorCode": "sheet.optional-range.extract",
-      "operatorVersion": "1.0.0"
-    },
-    {
-      "x": 48,
-      "y": 650,
+      "x": 60,
+      "y": 310,
       "id": "invoke_futu_exercises_merge",
       "name": "Invoke Futu Exercises Incremental Merge",
       "inputs": {},
@@ -108,14 +80,14 @@
       "operatorVersion": "1.0.0"
     },
     {
-      "x": 48,
-      "y": 863,
-      "id": "invoke_option_plans_summary",
-      "name": "Invoke Option Plans Summary",
+      "x": 60,
+      "y": 560,
+      "id": "invoke_plan_summary_metrics",
+      "name": "Invoke Plan Summary Metrics",
       "inputs": {},
       "params": {
-        "outputTaskId": "enrich_option_plans_summary_plan_name",
-        "workflowCode": "option-plans-summary-values",
+        "outputTaskId": "aggregate_plan_summary",
+        "workflowCode": "plan-summary-metrics",
         "runtimeParameters": {
           "fileRefs": {
             "option_plans_summary": {
@@ -125,19 +97,35 @@
                 "sheet": "!Option Plans Summary (Post-Gyr"
               },
               "$fromRuntime": "fileRefs.option_plans_summary"
+            },
+            "base_cancel_restore_report": {
+              "$type": "object",
+              "$label": "FUTU-Cancel & Restore Summary",
+              "$default": {
+                "sheet": "\u53d6\u6d88\u4e0e\u6062\u590d\u660e\u7ec6"
+              },
+              "$fromRuntime": "fileRefs.base_cancel_restore_report"
+            },
+            "incremental_cancel_restore_report": {
+              "$type": "object",
+              "$label": "Cancel & Restore Detail",
+              "$default": {
+                "sheet": "\u53d6\u6d88\u4e0e\u6062\u590d\u660e\u7ec6"
+              },
+              "$fromRuntime": "fileRefs.incremental_cancel_restore_report"
             }
           }
         },
         "inheritRuntimeParameters": true
       },
       "dependsOn": [],
-      "description": "\u8c03\u7528\u53ef\u590d\u7528\u7684 Option Plans Summary workflow\uff0c\u8f93\u51fa\u6807\u51c6\u5316\u7684 category_for_grouping/plan_name/key/value dataframe\u3002",
+      "description": "\u8c03\u7528 Plan Summary Metrics \u5b50\u5de5\u4f5c\u6d41\uff0c\u62ff\u5230\u6309\u53f0\u8d26\u8986\u76d6 Cancelled \u5e76\u7531 Granted + Exercised + Cancelled \u91cd\u7b97\u540e\u7684\u8ba1\u5212\u7ea7\u6307\u6807\uff0c\u4f9b\u671f\u6743\u5408\u8ba1\u4f7f\u7528\u3002",
       "operatorCode": "workflow.invoke",
       "operatorVersion": "1.0.0"
     },
     {
-      "x": 260,
-      "y": 863,
+      "x": 480,
+      "y": 810,
       "id": "invoke_plan_summary_sync",
       "name": "Invoke Plan Summary Sync",
       "inputs": {
@@ -192,14 +180,14 @@
       "operatorVersion": "1.0.0"
     },
     {
-      "x": 260,
-      "y": 700,
-      "id": "invoke_plan_summary_metrics",
-      "name": "Invoke Plan Summary Metrics",
+      "x": 60,
+      "y": 1060,
+      "id": "invoke_option_plans_summary",
+      "name": "Invoke Option Plans Summary",
       "inputs": {},
       "params": {
-        "outputTaskId": "aggregate_plan_summary",
-        "workflowCode": "plan-summary-metrics",
+        "outputTaskId": "enrich_option_plans_summary_plan_name",
+        "workflowCode": "option-plans-summary-values",
         "runtimeParameters": {
           "fileRefs": {
             "option_plans_summary": {
@@ -209,35 +197,84 @@
                 "sheet": "!Option Plans Summary (Post-Gyr"
               },
               "$fromRuntime": "fileRefs.option_plans_summary"
-            },
-            "base_cancel_restore_report": {
-              "$type": "object",
-              "$label": "FUTU-Cancel & Restore Summary",
-              "$default": {
-                "sheet": "\u53d6\u6d88\u4e0e\u6062\u590d\u660e\u7ec6"
-              },
-              "$fromRuntime": "fileRefs.base_cancel_restore_report"
-            },
-            "incremental_cancel_restore_report": {
-              "$type": "object",
-              "$label": "Cancel & Restore Detail",
-              "$default": {
-                "sheet": "\u53d6\u6d88\u4e0e\u6062\u590d\u660e\u7ec6"
-              },
-              "$fromRuntime": "fileRefs.incremental_cancel_restore_report"
             }
           }
         },
         "inheritRuntimeParameters": true
       },
       "dependsOn": [],
-      "description": "\u8c03\u7528 Plan Summary Metrics \u5b50\u5de5\u4f5c\u6d41\uff0c\u62ff\u5230\u6309\u53f0\u8d26\u8986\u76d6 Cancelled \u5e76\u7531 Granted + Exercised + Cancelled \u91cd\u7b97\u540e\u7684\u8ba1\u5212\u7ea7\u6307\u6807\uff0c\u4f9b\u671f\u6743\u5408\u8ba1\u4f7f\u7528\u3002",
+      "description": "\u8c03\u7528\u53ef\u590d\u7528\u7684 Option Plans Summary workflow\uff0c\u8f93\u51fa\u6807\u51c6\u5316\u7684 category_for_grouping/plan_name/key/value dataframe\u3002",
       "operatorCode": "workflow.invoke",
       "operatorVersion": "1.0.0"
     },
     {
-      "x": 468,
-      "y": 48,
+      "x": 60,
+      "y": 1310,
+      "id": "invoke_read_series_b",
+      "name": "Invoke Read SERIES B",
+      "inputs": {},
+      "params": {
+        "outputTaskId": "sum_series_b_outstanding",
+        "workflowCode": "read-series-b",
+        "inputMappings": [],
+        "runtimeParameters": {
+          "fileRefs": {
+            "series_b": {
+              "$type": "object",
+              "$label": "SERIES B Control Book",
+              "$default": {
+                "sheet": "43105"
+              },
+              "$fromRuntime": "fileRefs.series_b"
+            },
+            "base_series_b": {
+              "$type": "object",
+              "$label": "Base SERIES B Control Book",
+              "$default": {
+                "sheet": "Series B Control Book"
+              },
+              "$fromRuntime": "fileRefs.base_series_b"
+            }
+          }
+        },
+        "inheritRuntimeParameters": true
+      },
+      "dependsOn": [],
+      "description": "\u8c03\u7528 Read SERIES B \u5b50\u5de5\u4f5c\u6d41\uff1a\u628a\u5f53\u6708\u660e\u7ec6\u5e76\u5165\u7d2f\u8ba1\u53f0\u8d26\uff08\u5e42\u7b49\uff09\u3001\u7528 43105 \u5bf9\u8d26\u3001\u8f93\u51fa\u51c0\u5728\u5916\u80a1\u6570\uff08Shares Issued \u2212 Shares Retired\uff09\u3002",
+      "operatorCode": "workflow.invoke",
+      "operatorVersion": "1.0.0"
+    },
+    {
+      "x": 60,
+      "y": 1560,
+      "id": "extract_previous_capitalization_summary",
+      "name": "Extract Previous Capitalization Summary",
+      "inputs": {},
+      "params": {
+        "range": "A1:E30",
+        "fileRef": {
+          "$type": "object",
+          "$label": "Previous capitalization summary workbook",
+          "$default": {},
+          "$fromRuntime": "fileRefs.previous_capitalization_summary"
+        },
+        "headerRow": 1,
+        "sheetName": {
+          "$type": "string",
+          "$label": "Sheet",
+          "$default": "Capitalization Summary",
+          "$fromRuntime": "fileRefs.previous_capitalization_summary.sheet"
+        },
+        "dropTrailingEmptyRows": true
+      },
+      "dependsOn": [],
+      "description": "\u53ef\u9009\u62bd\u53d6\u4e0a\u4e00\u4e2a\u6708\u7684 Capitalization Summary\uff1b\u672a\u914d\u7f6e\u6587\u4ef6\u65f6\u8f93\u51fa\u7a7a dataframe\uff0c\u4e0d\u963b\u65ad workflow\u3002",
+      "operatorCode": "sheet.optional-range.extract",
+      "operatorVersion": "1.0.0"
+    },
+    {
+      "x": 480,
+      "y": 1810,
       "id": "calc_control_book_metrics",
       "name": "Calc Control Book Metrics",
       "inputs": {
@@ -327,8 +364,8 @@
       "operatorVersion": "1.0.0"
     },
     {
-      "x": 468,
-      "y": 261,
+      "x": 480,
+      "y": 2060,
       "id": "calc_previous_capitalization_summary_metrics",
       "name": "Calc Previous Capitalization Summary Metrics",
       "inputs": {
@@ -353,8 +390,95 @@
       "operatorVersion": "1.0.0"
     },
     {
-      "x": 888,
-      "y": 261,
+      "x": 480,
+      "y": 2310,
+      "id": "calc_option_metrics",
+      "name": "Calc Option Plan Metrics",
+      "inputs": {
+        "plans": {
+          "from": "invoke_option_plans_summary",
+          "slot": "dataframe",
+          "guards": [
+            {
+              "id": "guard_1",
+              "name": "Assert Option Plan Schema",
+              "type": "dataframe.schema.assert",
+              "params": {
+                "mode": "contains",
+                "failureMessage": "Assert Option Plan Schema failed",
+                "expectedColumns": "category_for_grouping, plan_name, key, value",
+                "failureStrategy": "block"
+              },
+              "enabled": true
+            }
+          ]
+        },
+        "summary": {
+          "from": "invoke_plan_summary_metrics",
+          "slot": "dataframe",
+          "guards": [
+            {
+              "id": "guard_assert_plan_summary_metrics",
+              "name": "Assert Plan Summary Metrics Schema",
+              "type": "dataframe.schema.assert",
+              "params": {
+                "mode": "contains",
+                "failureMessage": "Plan Summary Metrics \u7f3a\u5c11 plan_name \u6216 outstanding \u5217",
+                "expectedColumns": "plan_name, outstanding",
+                "failureStrategy": "block"
+              },
+              "enabled": true
+            }
+          ]
+        }
+      },
+      "params": {
+        "sql": "\nselect\n  coalesce((select sum(s.outstanding) from {summary} s), 0) as total_options_outstanding,\n  coalesce((select sum(p.[value]) from {plans} p where p.key = 'Shares Remaining For Issuance'), 0) as total_options_available,\n  coalesce((select sum(s.outstanding) from {summary} s), 0)\n    + coalesce((select sum(p.[value]) from {plans} p where p.key = 'Shares Remaining For Issuance'), 0) as total_options_outstanding_plus_available\n",
+        "tableBindings": [
+          {
+            "inputSlot": "plans",
+            "tableName": "plans"
+          },
+          {
+            "inputSlot": "summary",
+            "tableName": "summary"
+          }
+        ]
+      },
+      "dependsOn": [],
+      "description": "\u671f\u6743\u5408\u8ba1\uff1aOutstanding \u53d6 Plan Summary Metrics \u7684 outstanding \u4e4b\u548c\uff08\u5df2\u6309\u53f0\u8d26\u8986\u76d6 Cancelled \u5e76\u7531 Granted + Exercised + Cancelled \u91cd\u7b97\uff09\uff0cAvailable \u53d6\u6e90\u8868 Shares Remaining For Issuance\u3002",
+      "operatorCode": "sql.compute",
+      "operatorVersion": "1.0.0"
+    },
+    {
+      "x": 480,
+      "y": 2560,
+      "id": "calculate_series_b_preferred_stock",
+      "name": "Calculate Series B Preferred Stock",
+      "inputs": {
+        "series_b": {
+          "from": "invoke_read_series_b",
+          "slot": "dataframe",
+          "guards": []
+        }
+      },
+      "params": {
+        "sql": "select coalesce(max([Shares Outstanding]), 0) * 5 as series_b_preferred_stock from {series_b}",
+        "tableBindings": [
+          {
+            "inputSlot": "series_b",
+            "tableName": "series_b"
+          }
+        ]
+      },
+      "dependsOn": [],
+      "description": "\u628a Read SERIES B \u8fd4\u56de\u7684\u51c0\u5728\u5916\u80a1\u6570\uff08\u7d2f\u8ba1 Shares Issued \u2212 \u7d2f\u8ba1 Shares Retired\uff09\u4e58\u4ee5 5\uff0c\u5f97\u5230 Summary \u4f7f\u7528\u7684 Series B Preferred Stock \u6570\u503c\uff1b\u672a\u63d0\u4f9b SERIES B Control Book \u65f6\u8be5\u503c\u4e3a 0\u3002",
+      "operatorCode": "sql.compute",
+      "operatorVersion": "1.0.0"
+    },
+    {
+      "x": 900,
+      "y": 2810,
       "id": "calc_futu_metrics",
       "name": "Calc Futu Exercise Metrics",
       "inputs": {
@@ -434,69 +558,8 @@
       "operatorVersion": "1.0.0"
     },
     {
-      "x": 888,
-      "y": 529,
-      "id": "calc_option_metrics",
-      "name": "Calc Option Plan Metrics",
-      "inputs": {
-        "plans": {
-          "from": "invoke_option_plans_summary",
-          "slot": "dataframe",
-          "guards": [
-            {
-              "id": "guard_1",
-              "name": "Assert Option Plan Schema",
-              "type": "dataframe.schema.assert",
-              "params": {
-                "mode": "contains",
-                "failureMessage": "Assert Option Plan Schema failed",
-                "expectedColumns": "category_for_grouping, plan_name, key, value",
-                "failureStrategy": "block"
-              },
-              "enabled": true
-            }
-          ]
-        },
-        "summary": {
-          "from": "invoke_plan_summary_metrics",
-          "slot": "dataframe",
-          "guards": [
-            {
-              "id": "guard_assert_plan_summary_metrics",
-              "name": "Assert Plan Summary Metrics Schema",
-              "type": "dataframe.schema.assert",
-              "params": {
-                "mode": "contains",
-                "failureMessage": "Plan Summary Metrics \u7f3a\u5c11 plan_name \u6216 outstanding \u5217",
-                "expectedColumns": "plan_name, outstanding",
-                "failureStrategy": "block"
-              },
-              "enabled": true
-            }
-          ]
-        }
-      },
-      "params": {
-        "sql": "\nselect\n  coalesce((select sum(s.outstanding) from {summary} s), 0) as total_options_outstanding,\n  coalesce((select sum(p.[value]) from {plans} p where p.key = 'Shares Remaining For Issuance'), 0) as total_options_available,\n  coalesce((select sum(s.outstanding) from {summary} s), 0)\n    + coalesce((select sum(p.[value]) from {plans} p where p.key = 'Shares Remaining For Issuance'), 0) as total_options_outstanding_plus_available\n",
-        "tableBindings": [
-          {
-            "inputSlot": "plans",
-            "tableName": "plans"
-          },
-          {
-            "inputSlot": "summary",
-            "tableName": "summary"
-          }
-        ]
-      },
-      "dependsOn": [],
-      "description": "\u671f\u6743\u5408\u8ba1\uff1aOutstanding \u53d6 Plan Summary Metrics \u7684 outstanding \u4e4b\u548c\uff08\u5df2\u6309\u53f0\u8d26\u8986\u76d6 Cancelled \u5e76\u7531 Granted + Exercised + Cancelled \u91cd\u7b97\uff09\uff0cAvailable \u53d6\u6e90\u8868 Shares Remaining For Issuance\u3002",
-      "operatorCode": "sql.compute",
-      "operatorVersion": "1.0.0"
-    },
-    {
-      "x": 1308,
-      "y": 48,
+      "x": 900,
+      "y": 3060,
       "id": "calc_business_inputs",
       "name": "Calc Business Inputs",
       "inputs": {
@@ -612,8 +675,8 @@
       "operatorVersion": "1.0.0"
     },
     {
-      "x": 888,
-      "y": 48,
+      "x": 900,
+      "y": 3310,
       "id": "assert_control_book_workflow_month",
       "name": "Assert EQ Control Book Workflow Month",
       "inputs": {
@@ -650,8 +713,8 @@
       "operatorVersion": "1.0.0"
     },
     {
-      "x": 1308,
-      "y": 300,
+      "x": 1320,
+      "y": 3560,
       "id": "assert_previous_summary_last_month",
       "name": "Assert Previous Summary Last Month",
       "inputs": {
@@ -692,64 +755,8 @@
       "operatorVersion": "1.0.0"
     },
     {
-      "x": 1728,
-      "y": 426,
-      "id": "build_shares_os_reconciliation",
-      "name": "Build Shares OS Reconciliation",
-      "inputs": {
-        "control_metrics": {
-          "from": "calc_control_book_metrics",
-          "slot": "dataframe",
-          "guards": [
-            {
-              "id": "guard_1",
-              "name": "Assert Last Month Balance Available",
-              "type": "dataframe.sql.assert",
-              "params": {
-                "sql": "select case when last_month_eq_balance_os is not null then 1 else 0 end as actual from {control_metrics}",
-                "operator": "=",
-                "expectedValue": 1,
-                "tableBindings": [
-                  {
-                    "inputSlot": "control_metrics",
-                    "tableName": "control_metrics"
-                  }
-                ],
-                "failureMessage": "EQ Control Book input file error: cannot derive Last Month from rows before workflow month",
-                "failureStrategy": "block"
-              },
-              "enabled": true
-            }
-          ]
-        }
-      },
-      "params": {
-        "sql": "\nselect\n  'Equity Outstanding as of' as Item,\n  wf_eom_label({constants.workflowMonth}) as [As of],\n  last_month_eq_balance_os as [Last Month],\n  eom_eq_balance_os - last_month_eq_balance_os as [New Shares],\n  eom_eq_balance_os as [EOM Balance]\nfrom {control_metrics}",
-        "constants": {
-          "workflowMonth": {
-            "$type": "string",
-            "$label": "Workflow Month",
-            "$fromRuntime": "month"
-          }
-        },
-        "tableBindings": [
-          {
-            "inputSlot": "control_metrics",
-            "tableName": "control_metrics"
-          }
-        ]
-      },
-      "dependsOn": [
-        "assert_control_book_workflow_month",
-        "assert_previous_summary_last_month"
-      ],
-      "description": "\u4ece EQ Control Book \u5355\u8868\u751f\u6210 Shares OS Reconciliation\uff1aLast Month \u53d6 workflow \u6708\u4efd\u4e4b\u524d\u6700\u540e\u4e00\u6761 I&O\uff0cEOM \u53d6 workflow \u6708\u4efd\u5185\u6700\u540e\u4e00\u6761 I&O\u3002",
-      "operatorCode": "sql.compute",
-      "operatorVersion": "1.0.0"
-    },
-    {
-      "x": 1728,
-      "y": 48,
+      "x": 1320,
+      "y": 3810,
       "id": "build_capitalization_summary",
       "name": "Build Capitalization Summary",
       "inputs": {
@@ -872,8 +879,226 @@
       "operatorVersion": "1.0.0"
     },
     {
-      "x": 2148,
-      "y": 48,
+      "x": 1740,
+      "y": 4060,
+      "id": "build_shares_os_reconciliation",
+      "name": "Build Shares OS Reconciliation",
+      "inputs": {
+        "control_metrics": {
+          "from": "calc_control_book_metrics",
+          "slot": "dataframe",
+          "guards": [
+            {
+              "id": "guard_1",
+              "name": "Assert Last Month Balance Available",
+              "type": "dataframe.sql.assert",
+              "params": {
+                "sql": "select case when last_month_eq_balance_os is not null then 1 else 0 end as actual from {control_metrics}",
+                "operator": "=",
+                "expectedValue": 1,
+                "tableBindings": [
+                  {
+                    "inputSlot": "control_metrics",
+                    "tableName": "control_metrics"
+                  }
+                ],
+                "failureMessage": "EQ Control Book input file error: cannot derive Last Month from rows before workflow month",
+                "failureStrategy": "block"
+              },
+              "enabled": true
+            }
+          ]
+        }
+      },
+      "params": {
+        "sql": "\nselect\n  'Equity Outstanding as of' as Item,\n  wf_eom_label({constants.workflowMonth}) as [As of],\n  last_month_eq_balance_os as [Last Month],\n  eom_eq_balance_os - last_month_eq_balance_os as [New Shares],\n  eom_eq_balance_os as [EOM Balance]\nfrom {control_metrics}",
+        "constants": {
+          "workflowMonth": {
+            "$type": "string",
+            "$label": "Workflow Month",
+            "$fromRuntime": "month"
+          }
+        },
+        "tableBindings": [
+          {
+            "inputSlot": "control_metrics",
+            "tableName": "control_metrics"
+          }
+        ]
+      },
+      "dependsOn": [
+        "assert_control_book_workflow_month",
+        "assert_previous_summary_last_month"
+      ],
+      "description": "\u4ece EQ Control Book \u5355\u8868\u751f\u6210 Shares OS Reconciliation\uff1aLast Month \u53d6 workflow \u6708\u4efd\u4e4b\u524d\u6700\u540e\u4e00\u6761 I&O\uff0cEOM \u53d6 workflow \u6708\u4efd\u5185\u6700\u540e\u4e00\u6761 I&O\u3002",
+      "operatorCode": "sql.compute",
+      "operatorVersion": "1.0.0"
+    },
+    {
+      "id": "invoke_exercise_record_sync",
+      "name": "Invoke Exercise Record Sync",
+      "operatorCode": "workflow.invoke",
+      "operatorVersion": "1.0.0",
+      "description": "\u8c03\u7528 ESOP \u884c\u6743\u8bb0\u5f55\u540c\u6b65\uff0c\u5199\u51fa\u672c\u6708\u300c\u884c\u6743\u8bb0\u5f55\u300d\u5feb\u7167\uff08\u6708\u4efd\u900f\u4f20\uff0c\u6587\u4ef6\u540d\u5e26\u6708\u4efd\u540e\u7f00\uff09\u3002\u4e24\u4e2a\u6765\u6e90\u90fd\u53ef\u9009\uff1a\u90fd\u672a\u63d0\u4f9b\u65f6\u8df3\u8fc7\uff0c\u4efb\u4e00\u63d0\u4f9b\u5219\u6267\u884c\u3002",
+      "dependsOn": [],
+      "inputs": {},
+      "x": 60,
+      "y": 4310,
+      "params": {
+        "workflowCode": "esop-exercise-record-sync",
+        "outputTaskId": "",
+        "inputMappings": [],
+        "inheritRuntimeParameters": true,
+        "propagateChildArtifacts": true,
+        "skipWhenEmpty": [
+          "fileRefs.futu_exercises",
+          "fileRefs.shareworks_exercises"
+        ],
+        "runtimeParameters": {
+          "fileRefs": {
+            "futu_exercises": {
+              "$type": "object",
+              "$label": "futu_exercises",
+              "$fromRuntime": "fileRefs.incremental_futu_exercises"
+            },
+            "shareworks_exercises": {
+              "$type": "object",
+              "$label": "shareworks_exercises",
+              "$fromRuntime": "fileRefs.exercise_record_shareworks"
+            },
+            "base_exercise_futu": {
+              "$type": "object",
+              "$label": "base_exercise_futu",
+              "$fromRuntime": "fileRefs.exercise_record_futu_base"
+            },
+            "base_exercise_shareworks": {
+              "$type": "object",
+              "$label": "base_exercise_shareworks",
+              "$fromRuntime": "fileRefs.exercise_record_shareworks_base"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "invoke_sold_shares_sync",
+      "name": "Invoke Sold Shares Sync",
+      "operatorCode": "workflow.invoke",
+      "operatorVersion": "1.0.0",
+      "description": "\u8c03\u7528 ESOP \u5356\u51fa\u8bb0\u5f55\u540c\u6b65\uff0c\u5199\u51fa\u672c\u6708\u300c\u5356\u51fa\u8bb0\u5f55\u300d\u5feb\u7167\u3002\u6765\u6e90\u53ef\u9009\uff1a\u672a\u63d0\u4f9b\u65f6\u8df3\u8fc7\u3002",
+      "dependsOn": [],
+      "inputs": {},
+      "x": 60,
+      "y": 4560,
+      "params": {
+        "workflowCode": "esop-sold-shares-sync",
+        "outputTaskId": "",
+        "inputMappings": [],
+        "inheritRuntimeParameters": true,
+        "propagateChildArtifacts": true,
+        "skipWhenEmpty": [
+          "fileRefs.futu_sold_shares"
+        ],
+        "runtimeParameters": {
+          "fileRefs": {
+            "futu_sold_shares": {
+              "$type": "object",
+              "$label": "futu_sold_shares",
+              "$fromRuntime": "fileRefs.sold_shares_futu"
+            },
+            "base_sold_shares": {
+              "$type": "object",
+              "$label": "base_sold_shares",
+              "$fromRuntime": "fileRefs.sold_shares_base"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "invoke_grant_record_sync",
+      "name": "Invoke Grant Record Sync",
+      "operatorCode": "workflow.invoke",
+      "operatorVersion": "1.0.0",
+      "description": "\u8c03\u7528 ESOP \u6388\u4e88\u8bb0\u5f55\u540c\u6b65\uff0c\u5199\u51fa\u672c\u6708\u300c\u6388\u4e88\u8bb0\u5f55\u300d\u5feb\u7167\uff08\u6708\u4efd\u900f\u4f20\uff0c\u6587\u4ef6\u540d\u5e26\u6708\u4efd\u540e\u7f00\uff09\u3002\u4e24\u4e2a\u6765\u6e90\u90fd\u53ef\u9009\uff1a\u90fd\u672a\u63d0\u4f9b\u65f6\u8df3\u8fc7\uff0c\u4efb\u4e00\u63d0\u4f9b\u5219\u6267\u884c\u3002",
+      "dependsOn": [],
+      "inputs": {},
+      "x": 60,
+      "y": 4810,
+      "params": {
+        "workflowCode": "esop-grant-record-sync",
+        "outputTaskId": "",
+        "inputMappings": [],
+        "inheritRuntimeParameters": true,
+        "propagateChildArtifacts": true,
+        "skipWhenEmpty": [
+          "fileRefs.futu_grants",
+          "fileRefs.shareworks_grants"
+        ],
+        "runtimeParameters": {
+          "fileRefs": {
+            "futu_grants": {
+              "$type": "object",
+              "$label": "futu_grants",
+              "$fromRuntime": "fileRefs.futu_grants"
+            },
+            "shareworks_grants": {
+              "$type": "object",
+              "$label": "shareworks_grants",
+              "$fromRuntime": "fileRefs.shareworks_grants"
+            },
+            "base_grant_futu": {
+              "$type": "object",
+              "$label": "base_grant_futu",
+              "$fromRuntime": "fileRefs.grant_record_futu_base"
+            },
+            "base_grant_shareworks": {
+              "$type": "object",
+              "$label": "base_grant_shareworks",
+              "$fromRuntime": "fileRefs.grant_record_shareworks_base"
+            }
+          }
+        }
+      }
+    },
+    {
+      "x": 60,
+      "y": 5060,
+      "id": "invoke_employee_import",
+      "name": "Invoke Employee Import",
+      "inputs": {},
+      "params": {
+        "outputTaskId": "upsert_employees",
+        "workflowCode": "employee-import",
+        "inputMappings": [],
+        "skipWhenEmpty": [
+          "fileRefs.futu_grants",
+          "fileRefs.shareworks_grants"
+        ],
+        "runtimeParameters": {
+          "fileRefs": {
+            "futu_grants": {
+              "$type": "object",
+              "$label": "Futu \u6388\u4e88\u8bb0\u5f55",
+              "$fromRuntime": "fileRefs.futu_grants"
+            },
+            "shareworks_grants": {
+              "$type": "object",
+              "$label": "Shareworks Options OS Detail",
+              "$fromRuntime": "fileRefs.shareworks_grants"
+            }
+          }
+        },
+        "inheritRuntimeParameters": true
+      },
+      "dependsOn": [],
+      "description": "\u7528\u672c\u6708\u5df2\u6536\u96c6\u7684\u4e24\u4efd\u6388\u4e88\u5bfc\u51fa\u5237\u65b0\u5458\u5de5\u4e3b\u6570\u636e\uff08\u5458\u5de5\u5f52\u96c6\uff1a\u6309\u5de5\u53f7 UPSERT\uff0c\u5e42\u7b49\uff09\u3002\u4e24\u4efd\u90fd\u6ca1\u63d0\u4f9b\u65f6\u8df3\u8fc7\uff1b\u53ea\u63d0\u4f9b\u4e00\u4efd\u65f6\u6309\u8be5\u6765\u6e90\u5f52\u96c6\u3002",
+      "operatorCode": "workflow.invoke",
+      "operatorVersion": "1.0.0"
+    },
+    {
+      "x": 2160,
+      "y": 5310,
       "id": "persist_capitalization_summary",
       "name": "Persist Capitalization Summary Excel",
       "inputs": {
@@ -1016,231 +1241,6 @@
       "dependsOn": [],
       "description": "\u5c06\u901a\u8fc7\u6821\u9a8c\u540e\u7684 Summary View \u6301\u4e45\u5316\u4e3a Excel \u5e76\u5199\u5165 Files\uff1b\u767e\u5206\u6bd4\u5217\u5bfc\u51fa\u4e3a Excel \u767e\u5206\u53f7\u683c\u5f0f\u4f46\u4fdd\u7559\u771f\u5b9e\u5c0f\u6570\u503c\u3002",
       "operatorCode": "workbook.persist.excel",
-      "operatorVersion": "1.0.0"
-    },
-    {
-      "x": 48,
-      "y": 1400,
-      "id": "invoke_read_series_b",
-      "name": "Invoke Read SERIES B",
-      "inputs": {},
-      "params": {
-        "outputTaskId": "sum_series_b_outstanding",
-        "workflowCode": "read-series-b",
-        "inputMappings": [],
-        "runtimeParameters": {
-          "fileRefs": {
-            "series_b": {
-              "$type": "object",
-              "$label": "SERIES B Control Book",
-              "$default": {
-                "sheet": "43105"
-              },
-              "$fromRuntime": "fileRefs.series_b"
-            },
-            "base_series_b": {
-              "$type": "object",
-              "$label": "Base SERIES B Control Book",
-              "$default": {
-                "sheet": "Series B Control Book"
-              },
-              "$fromRuntime": "fileRefs.base_series_b"
-            }
-          }
-        },
-        "inheritRuntimeParameters": true
-      },
-      "dependsOn": [],
-      "description": "\u8c03\u7528 Read SERIES B \u5b50\u5de5\u4f5c\u6d41\uff1a\u628a\u5f53\u6708\u660e\u7ec6\u5e76\u5165\u7d2f\u8ba1\u53f0\u8d26\uff08\u5e42\u7b49\uff09\u3001\u7528 43105 \u5bf9\u8d26\u3001\u8f93\u51fa\u51c0\u5728\u5916\u80a1\u6570\uff08Shares Issued \u2212 Shares Retired\uff09\u3002",
-      "operatorCode": "workflow.invoke",
-      "operatorVersion": "1.0.0"
-    },
-    {
-      "x": 468,
-      "y": 1400,
-      "id": "calculate_series_b_preferred_stock",
-      "name": "Calculate Series B Preferred Stock",
-      "inputs": {
-        "series_b": {
-          "from": "invoke_read_series_b",
-          "slot": "dataframe",
-          "guards": []
-        }
-      },
-      "params": {
-        "sql": "select coalesce(max([Shares Outstanding]), 0) * 5 as series_b_preferred_stock from {series_b}",
-        "tableBindings": [
-          {
-            "inputSlot": "series_b",
-            "tableName": "series_b"
-          }
-        ]
-      },
-      "dependsOn": [],
-      "description": "\u628a Read SERIES B \u8fd4\u56de\u7684\u51c0\u5728\u5916\u80a1\u6570\uff08\u7d2f\u8ba1 Shares Issued \u2212 \u7d2f\u8ba1 Shares Retired\uff09\u4e58\u4ee5 5\uff0c\u5f97\u5230 Summary \u4f7f\u7528\u7684 Series B Preferred Stock \u6570\u503c\uff1b\u672a\u63d0\u4f9b SERIES B Control Book \u65f6\u8be5\u503c\u4e3a 0\u3002",
-      "operatorCode": "sql.compute",
-      "operatorVersion": "1.0.0"
-    },
-    {
-      "id": "invoke_exercise_record_sync",
-      "name": "Invoke Exercise Record Sync",
-      "operatorCode": "workflow.invoke",
-      "operatorVersion": "1.0.0",
-      "description": "\u8c03\u7528 ESOP \u884c\u6743\u8bb0\u5f55\u540c\u6b65\uff0c\u5199\u51fa\u672c\u6708\u300c\u884c\u6743\u8bb0\u5f55\u300d\u5feb\u7167\uff08\u6708\u4efd\u900f\u4f20\uff0c\u6587\u4ef6\u540d\u5e26\u6708\u4efd\u540e\u7f00\uff09\u3002\u4e24\u4e2a\u6765\u6e90\u90fd\u53ef\u9009\uff1a\u90fd\u672a\u63d0\u4f9b\u65f6\u8df3\u8fc7\uff0c\u4efb\u4e00\u63d0\u4f9b\u5219\u6267\u884c\u3002",
-      "dependsOn": [],
-      "inputs": {},
-      "x": 48,
-      "y": 1470,
-      "params": {
-        "workflowCode": "esop-exercise-record-sync",
-        "outputTaskId": "",
-        "inputMappings": [],
-        "inheritRuntimeParameters": true,
-        "propagateChildArtifacts": true,
-        "skipWhenEmpty": [
-          "fileRefs.futu_exercises",
-          "fileRefs.shareworks_exercises"
-        ],
-        "runtimeParameters": {
-          "fileRefs": {
-            "futu_exercises": {
-              "$type": "object",
-              "$label": "futu_exercises",
-              "$fromRuntime": "fileRefs.incremental_futu_exercises"
-            },
-            "shareworks_exercises": {
-              "$type": "object",
-              "$label": "shareworks_exercises",
-              "$fromRuntime": "fileRefs.exercise_record_shareworks"
-            },
-            "base_exercise_futu": {
-              "$type": "object",
-              "$label": "base_exercise_futu",
-              "$fromRuntime": "fileRefs.exercise_record_futu_base"
-            },
-            "base_exercise_shareworks": {
-              "$type": "object",
-              "$label": "base_exercise_shareworks",
-              "$fromRuntime": "fileRefs.exercise_record_shareworks_base"
-            }
-          }
-        }
-      }
-    },
-    {
-      "id": "invoke_sold_shares_sync",
-      "name": "Invoke Sold Shares Sync",
-      "operatorCode": "workflow.invoke",
-      "operatorVersion": "1.0.0",
-      "description": "\u8c03\u7528 ESOP \u5356\u51fa\u8bb0\u5f55\u540c\u6b65\uff0c\u5199\u51fa\u672c\u6708\u300c\u5356\u51fa\u8bb0\u5f55\u300d\u5feb\u7167\u3002\u6765\u6e90\u53ef\u9009\uff1a\u672a\u63d0\u4f9b\u65f6\u8df3\u8fc7\u3002",
-      "dependsOn": [],
-      "inputs": {},
-      "x": 300,
-      "y": 1470,
-      "params": {
-        "workflowCode": "esop-sold-shares-sync",
-        "outputTaskId": "",
-        "inputMappings": [],
-        "inheritRuntimeParameters": true,
-        "propagateChildArtifacts": true,
-        "skipWhenEmpty": [
-          "fileRefs.futu_sold_shares"
-        ],
-        "runtimeParameters": {
-          "fileRefs": {
-            "futu_sold_shares": {
-              "$type": "object",
-              "$label": "futu_sold_shares",
-              "$fromRuntime": "fileRefs.sold_shares_futu"
-            },
-            "base_sold_shares": {
-              "$type": "object",
-              "$label": "base_sold_shares",
-              "$fromRuntime": "fileRefs.sold_shares_base"
-            }
-          }
-        }
-      }
-    },
-    {
-      "id": "invoke_grant_record_sync",
-      "name": "Invoke Grant Record Sync",
-      "operatorCode": "workflow.invoke",
-      "operatorVersion": "1.0.0",
-      "description": "\u8c03\u7528 ESOP \u6388\u4e88\u8bb0\u5f55\u540c\u6b65\uff0c\u5199\u51fa\u672c\u6708\u300c\u6388\u4e88\u8bb0\u5f55\u300d\u5feb\u7167\uff08\u6708\u4efd\u900f\u4f20\uff0c\u6587\u4ef6\u540d\u5e26\u6708\u4efd\u540e\u7f00\uff09\u3002\u4e24\u4e2a\u6765\u6e90\u90fd\u53ef\u9009\uff1a\u90fd\u672a\u63d0\u4f9b\u65f6\u8df3\u8fc7\uff0c\u4efb\u4e00\u63d0\u4f9b\u5219\u6267\u884c\u3002",
-      "dependsOn": [],
-      "inputs": {},
-      "x": 804,
-      "y": 1470,
-      "params": {
-        "workflowCode": "esop-grant-record-sync",
-        "outputTaskId": "",
-        "inputMappings": [],
-        "inheritRuntimeParameters": true,
-        "propagateChildArtifacts": true,
-        "skipWhenEmpty": [
-          "fileRefs.futu_grants",
-          "fileRefs.shareworks_grants"
-        ],
-        "runtimeParameters": {
-          "fileRefs": {
-            "futu_grants": {
-              "$type": "object",
-              "$label": "futu_grants",
-              "$fromRuntime": "fileRefs.futu_grants"
-            },
-            "shareworks_grants": {
-              "$type": "object",
-              "$label": "shareworks_grants",
-              "$fromRuntime": "fileRefs.shareworks_grants"
-            },
-            "base_grant_futu": {
-              "$type": "object",
-              "$label": "base_grant_futu",
-              "$fromRuntime": "fileRefs.grant_record_futu_base"
-            },
-            "base_grant_shareworks": {
-              "$type": "object",
-              "$label": "base_grant_shareworks",
-              "$fromRuntime": "fileRefs.grant_record_shareworks_base"
-            }
-          }
-        }
-      }
-    },
-    {
-      "x": 1056,
-      "y": 1470,
-      "id": "invoke_employee_import",
-      "name": "Invoke Employee Import",
-      "inputs": {},
-      "params": {
-        "outputTaskId": "upsert_employees",
-        "workflowCode": "employee-import",
-        "inputMappings": [],
-        "skipWhenEmpty": [
-          "fileRefs.futu_grants",
-          "fileRefs.shareworks_grants"
-        ],
-        "runtimeParameters": {
-          "fileRefs": {
-            "futu_grants": {
-              "$type": "object",
-              "$label": "Futu \u6388\u4e88\u8bb0\u5f55",
-              "$fromRuntime": "fileRefs.futu_grants"
-            },
-            "shareworks_grants": {
-              "$type": "object",
-              "$label": "Shareworks Options OS Detail",
-              "$fromRuntime": "fileRefs.shareworks_grants"
-            }
-          }
-        },
-        "inheritRuntimeParameters": true
-      },
-      "dependsOn": [],
-      "description": "\u7528\u672c\u6708\u5df2\u6536\u96c6\u7684\u4e24\u4efd\u6388\u4e88\u5bfc\u51fa\u5237\u65b0\u5458\u5de5\u4e3b\u6570\u636e\uff08\u5458\u5de5\u5f52\u96c6\uff1a\u6309\u5de5\u53f7 UPSERT\uff0c\u5e42\u7b49\uff09\u3002\u4e24\u4efd\u90fd\u6ca1\u63d0\u4f9b\u65f6\u8df3\u8fc7\uff1b\u53ea\u63d0\u4f9b\u4e00\u4efd\u65f6\u6309\u8be5\u6765\u6e90\u5f52\u96c6\u3002",
-      "operatorCode": "workflow.invoke",
       "operatorVersion": "1.0.0"
     }
   ],
