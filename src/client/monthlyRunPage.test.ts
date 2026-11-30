@@ -100,6 +100,44 @@ test('monthly source candidates are limited to the current month input folder', 
   );
 });
 
+test('monthly source candidates include files stored under the plain month folder', () => {
+  // Files uploaded from the Monthly page land under `2026-10/`; the picker used to look only at
+  // `input/2026-10/`, which hid every such file except the already-bound one.
+  const files = [
+    {
+      id: 1,
+      originalName: 'Control_Books_10.11.2026_14.15 (2).xlsx',
+      displayName: '',
+      logicalPath: '2026-10/Control_Books_10.11.2026_14.15 (2).xlsx',
+    },
+    {
+      id: 2,
+      originalName: 'Control_Books_10 月 Common.xlsx',
+      displayName: '',
+      logicalPath: '2026-10/Control_Books_10 月 Common.xlsx',
+    },
+    {
+      id: 3,
+      originalName: 'Control_Books_Detail_Data.xlsx',
+      displayName: '',
+      logicalPath: 'input/2026-10/Control_Books_Detail_Data.xlsx',
+    },
+    {
+      id: 4,
+      originalName: 'Control_Books_Detail_Data_prev.xlsx',
+      displayName: '',
+      logicalPath: 'input/2026-09/Control_Books_Detail_Data_prev.xlsx',
+    },
+  ] as const;
+
+  assert.deepEqual(
+    getMonthlyRunFileCandidatesForSource('incremental_control_book', files, null, null, '2026-10').map(
+      (file) => file.id,
+    ),
+    [1, 2, 3],
+  );
+});
+
 test('Control Book Summary candidates come from the control_book folder, not the month input folder', () => {
   const files = [
     {
@@ -193,7 +231,10 @@ test('a base source keeps its dedicated folder regardless of the month being vie
   assert.deepEqual(monthlyRunSourceFolders('base_control_book', '2026-01'), ['control_book/']);
   assert.deepEqual(monthlyRunSourceFolders('base_futu_exercises', '2026-01'), ['futu_exercises/']);
   // Non-base sources stay on the month folder, and an unparseable month leaves them unscoped.
-  assert.deepEqual(monthlyRunSourceFolders('incremental_cancel_restore_report', '2026-06'), ['input/2026-06/']);
+  assert.deepEqual(monthlyRunSourceFolders('incremental_cancel_restore_report', '2026-06'), [
+    '2026-06/',
+    'input/2026-06/',
+  ]);
   assert.deepEqual(monthlyRunSourceFolders('incremental_control_book', 'not-a-month'), []);
 });
 

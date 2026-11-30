@@ -65,7 +65,9 @@ const sourceFileNameMatchers: Record<string, string[]> = {
   base_control_book: ['eq control book'],
   base_futu_exercises: ['futu exercises'],
   base_cancel_restore_report: ['cancel_restore', 'cancel restore', '取消与恢复'],
-  incremental_control_book: ['control books detail', 'control_books_detail', 'detail data', '27591'],
+  // "Control_Books" alone matches every export name variant (Control_Books_10 月 Common,
+  // Control_Books_10.11.2026_14.15, Control_Books_Detail_Data...); the EQ base is "eq control book".
+  incremental_control_book: ['control books', 'detail data', '27591'],
   option_plans_summary: ['option plans summary', 'gyre option plans summary sl', 'gyre cap table', 'cap table'],
   options_os_detail_by_plan: ['options os detail by plan', 'options os detail'],
 };
@@ -100,7 +102,12 @@ const monthlySourceDedicatedFolders: Record<string, string> = {
 export function monthlyRunSourceFolders(sourceKey: string | null | undefined, month?: string | null): string[] {
   const dedicated = sourceKey ? monthlySourceDedicatedFolders[sourceKey] : undefined;
   if (dedicated) return [`${dedicated}/`];
-  return month && /^\d{4}-\d{2}$/.test(month) ? [`input/${month}/`] : [];
+  if (!month || !/^\d{4}-\d{2}$/.test(month)) return [];
+  // Uploads made from the Monthly page land under `<month>/` (monthFolder), while older rows and
+  // files uploaded from the Files Center sit under `input/<month>/`. Accept both: scoping to the
+  // input/ twin alone hid every file the operator could see in the Files Center, leaving only the
+  // already-bound file in the picker.
+  return [`${month}/`, `input/${month}/`];
 }
 
 export const sourcePurposeEnglish: Record<string, string> = {
