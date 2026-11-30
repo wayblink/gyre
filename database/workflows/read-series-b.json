@@ -3,7 +3,7 @@
   "name": "Read SERIES B",
   "description": "\u8bfb\u53d6 SERIES B Control Book\uff1a\u628a\u5f53\u6708\u80a1\u4e1c\u7ea7\u660e\u7ec6\u5e76\u5165\u7d2f\u8ba1\u53f0\u8d26\uff08As of Date + Process Date + Account Number \u5e42\u7b49\uff09\uff0c\u7528 43105 \u6c47\u603b sheet \u5bf9\u8d26\uff0c\u8f93\u51fa\u51c0\u5728\u5916\u80a1\u6570\uff08Shares Issued \u2212 Shares Retired\uff09\u3002",
   "status": "active",
-  "version": 6,
+  "version": 7,
   "tasks": [
     {
       "x": 40,
@@ -322,7 +322,8 @@
               "type": "string",
               "label": "SERIES B sheet"
             }
-          }
+          },
+          "required": true
         },
         "base_series_b": {
           "type": "object",

@@ -3,7 +3,7 @@
   "name": "Option Plans Summary",
   "description": "以 Gyre Option Plans Summary SL workbook 为标准输入，校验核心列后过滤空计划行，并计算每行 value。",
   "status": "active",
-  "version": 1,
+  "version": 2,
   "tasks": [
     {
       "x": 48,
@@ -122,7 +122,8 @@
               "type": "string",
               "label": "Sheet"
             }
-          }
+          },
+          "required": true
         }
       }
     }

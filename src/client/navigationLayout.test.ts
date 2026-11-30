@@ -379,7 +379,7 @@ test('Grant Record workflow uses the Shareworks source workbook contract', () =>
   const project = grantRecordWorkflow.tasks.find((task) => task.id === 'project_shareworks_grants_columns');
   const schemaGuard = project?.inputs?.input1?.guards?.find((guard) => guard.type === 'dataframe.schema.assert');
 
-  assert.equal(grantRecordWorkflow.version, 12);
+  assert.equal(grantRecordWorkflow.version, 13);
   // Both sources are optional in the workflow, so the page entry must not demand them either.
   for (const key of ['futu_grants', 'shareworks_grants']) {
     assert.equal(

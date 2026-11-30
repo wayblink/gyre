@@ -3,7 +3,7 @@
   "name": "ESOP / Transfer to Futu Sync",
   "description": "读取 2025 BC Subplan Transfer 透视表并更新按月转仓汇总，保留人工调整值。",
   "status": "active",
-  "version": 1,
+  "version": 2,
   "tasks": [
     {
       "x": 48,
@@ -59,7 +59,8 @@
       "properties": {
         "transfer_plan": {
           "type": "object",
-          "label": "2025 BC Subplan Transfer"
+          "label": "2025 BC Subplan Transfer",
+          "required": true
         }
       }
     }

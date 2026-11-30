@@ -3,7 +3,7 @@
   "name": "5% Holders Sync",
   "description": "读取月度 Capitalization Table Summary View 的 Capitalization Summary sheet，把 Asset Class Summary: EOM 作为 Common Stock OS（% of Class 的分母）、Total Fully Diluted Shares Outstanding 作为 Fully Diluted（% Fully Diluted 的分母），两位 >5% 股东的普通股与 Total CSEs 取 Global Parameters，输出 5% Holders 表并落盘 Excel。",
   "status": "active",
-  "version": 2,
+  "version": 3,
   "tasks": [
     {
       "x": 48,
@@ -142,7 +142,8 @@
       "properties": {
         "capitalization_summary": {
           "type": "object",
-          "label": "Capitalization Summary"
+          "label": "Capitalization Summary",
+          "required": true
         }
       }
     },

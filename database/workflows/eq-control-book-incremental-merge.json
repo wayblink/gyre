@@ -3,7 +3,7 @@
   "name": "EQ Control Book Incremental Merge",
   "description": "将上一次完整 EQ Control Book base 与本次增量按自然键幂等合并，仅输出新的 EQ Control Book base Sheet。",
   "status": "active",
-  "version": 7,
+  "version": 9,
   "tasks": [
     {
       "x": 48,
@@ -28,11 +28,12 @@
           "$default": "EQ Control Book",
           "$fromRuntime": "fileRefs.base_control_book.sheet"
         },
-        "dropTrailingEmptyRows": true
+        "dropTrailingEmptyRows": true,
+        "emptyColumns": "Security ID, Security, As of Date, Process Date, Trans. Type, Trans. No., Broker No., Shares Issued, Shares Retired, Issued & Outstanding, Comment, Net Shares issued in Period"
       },
       "dependsOn": [],
-      "description": "读取上月完整 base；输出文件保持相同的第 9 行表头契约，因此可以跨月链式使用。",
-      "operatorCode": "sheet.range.extract",
+      "description": "读取上月完整 base；输出文件保持相同的第 9 行表头契约，因此可以跨月链式使用。该源是可选的：首次运行或上月没有产出时输出仅含标准列的空表，合并结果等于本次增量。",
+      "operatorCode": "sheet.optional-range.extract",
       "operatorVersion": "1.0.0"
     },
     {
@@ -216,9 +217,7 @@
   "runtimeParamsDefaults": {
     "fileRefs": {
       "base_control_book": {
-        "key": "control_book/EQ_Control_Book_Base_2026_06.xlsx",
-        "sheet": "EQ Control Book",
-        "provider": "product-files"
+        "sheet": "EQ Control Book"
       },
       "incremental_control_book": {
         "sheet": "27591"

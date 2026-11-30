@@ -3,7 +3,7 @@
   "name": "Gyre Therapeutics 取消与恢复报表读取",
   "description": "只读取 Gyre Therapeutics 取消与恢复报表.xlsx 的指定 Sheet，输出原始 dataframe，供其他业务工作流后续调用；当前不做过滤、计算或落盘。",
   "status": "active",
-  "version": 1,
+  "version": 2,
   "tasks": [
     {
       "x": 48,
@@ -55,7 +55,8 @@
               "type": "number",
               "label": "表头行号"
             }
-          }
+          },
+          "required": true
         }
       }
     }
