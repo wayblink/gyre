@@ -3,7 +3,7 @@
   "name": "Gyre Cap Table Summary",
   "description": "\u57fa\u4e8e GyreESOP \u7ba1\u7406\u7cfb\u7edf\u9700\u6c42\u6587\u6863 0614 \u7684 Summary \u8ba1\u7b97\uff1aEQ Control Book\u3001Gyre Option Plans Summary SL\u3001Futu BCI Exercises \u4e09\u4e2a\u4e1a\u52a1\u8f93\u5165\u5206\u522b\u7ed1\u5b9a\u5bf9\u5e94\u62bd\u53d6\u8282\u70b9\uff1b\u5173\u952e\u8f93\u5165\u3001\u53e3\u5f84\u5e38\u6570\u3001\u6c47\u603b\u516c\u5f0f\u548c\u8f93\u51fa\u7ed3\u6784\u5747\u62c6\u5206\u65ad\u8a00\uff0c2025 BC Subplan transfer \u4f7f\u7528 EQ Control Book \u5f53\u6708\u8ba1\u7b97\u503c\u3002",
   "status": "active",
-  "version": 71,
+  "version": 72,
   "tasks": [
     {
       "x": 60,
@@ -1259,7 +1259,7 @@
           "label": "SERIES B Control Book",
           "order": 4,
           "hidden": false,
-          "allowSheetNameOverride": false,
+          "allowSheetNameOverride": true,
           "defaultSheetName": "CB Details Sort By Process Date",
           "taskId": "invoke_read_series_b",
           "required": true,
@@ -1269,7 +1269,7 @@
               "label": "SERIES B sheet"
             }
           },
-          "description": "\u672c\u6708 SERIES B Control Book \u5bfc\u51fa\uff08SeriesB_Control_Books_Detail_Data_DD.MM.YYYY_HH.mm.xlsx\uff09\u3002\u7cfb\u7edf\u8bfb\u80a1\u4e1c\u7ea7\u660e\u7ec6\u5e76\u5165\u7d2f\u8ba1\u53f0\u8d26\uff0c\u7528 43105 \u6c47\u603b sheet \u5bf9\u8d26\uff1bSeries B Preferred Stock =\uff08\u7d2f\u8ba1 Shares Issued \u2212 \u7d2f\u8ba1 Shares Retired\uff09\u00d7 5\u3002\u672a\u63d0\u4f9b\u65f6\u6708\u5ea6\u8fd0\u884c\u4f1a\u88ab\u62e6\u4e0b\uff08Missing source binding: series_b\uff09\u3002",
+          "description": "\u672c\u6708 SERIES B Control Book \u5bfc\u51fa\uff08SeriesB_Control_Books_Detail_Data_DD.MM.YYYY_HH.mm.xlsx\uff09\u3002\u7cfb\u7edf\u8bfb\u80a1\u4e1c\u7ea7\u660e\u7ec6\u5e76\u5165\u7d2f\u8ba1\u53f0\u8d26\uff0c\u7528 43105 \u6c47\u603b sheet \u5bf9\u8d26\uff1bSeries B Preferred Stock =\uff08\u7d2f\u8ba1 Shares Issued \u2212 \u7d2f\u8ba1 Shares Retired\uff09\u00d7 5\u3002Sheet \u9009\u660e\u7ec6\u9875\uff08CB Details Sort By Process Date \u6216 CB Details Sort By As-Of Date\uff0c\u4e24\u8005\u5185\u5bb9\u76f8\u540c\u3001\u5217\u987a\u5e8f\u4e0d\u540c\uff09\uff1b\u4e0d\u8981\u9009 43105\u2014\u2014\u5b83\u662f\u6c47\u603b\u9875\uff0c\u53ea\u7528\u4e8e\u5bf9\u8d26\u3002\u672a\u63d0\u4f9b\u65f6\u6708\u5ea6\u8fd0\u884c\u4f1a\u88ab\u62e6\u4e0b\uff08Missing source binding: series_b\uff09\u3002",
           "fileTemplate": "SeriesB_Control_Books_Detail_Data_DD.MM.YYYY_HH.mm.xlsx"
         },
         "base_control_book": {

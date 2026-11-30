@@ -77,7 +77,9 @@ test('Read SERIES B merges shareholder-level detail instead of summing the 43105
 
   const increment = byId.get('extract_series_b_increment');
   assert.equal(increment?.operatorCode, 'sheet.optional-range.extract');
-  assert.equal(increment?.params.sheetName, 'CB Details Sort By Process Date');
+  // The detail sheet is operator-selectable on the Monthly page, defaulting to the Process-Date sheet.
+  assert.equal(increment?.params.sheetName?.$fromRuntime, 'fileRefs.series_b.sheet');
+  assert.equal(increment?.params.sheetName?.$default, 'CB Details Sort By Process Date');
   assert.equal(increment?.params.headerRow, 14);
 
   const merge = byId.get('merge_series_b_control_book');
@@ -116,6 +118,7 @@ test('the monthly workflow carries the Series B base automatically and multiplie
   assert.deepEqual(workflow.runtimeParamsDefaults.fileRefs.base_series_b, { sheet: 'Series B Control Book' });
   assert.equal(props.series_b.required, true);
   assert.equal(props.series_b.defaultSheetName, 'CB Details Sort By Process Date');
+  assert.equal(props.series_b.allowSheetNameOverride, true, 'the operator picks the detail sheet');
 
   const invoke = workflow.tasks.find((task) => task.id === 'invoke_read_series_b');
   assert.equal(invoke?.params.outputTaskId, 'sum_series_b_outstanding');
