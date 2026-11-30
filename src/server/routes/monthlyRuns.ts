@@ -379,7 +379,19 @@ export function registerMonthlyRunRoutes(app: FastifyInstance, ctx: RouteContext
       const query = monthlyRunInstanceQuerySchema.parse(request.query);
       const body = monthlyRunInstanceUpsertSchema.parse(request.body ?? {}) as MonthlyRunInstanceUpsertRequest;
       await getOrCreateMonth(db, query.month);
-      const instance = await upsertMonthlyRunInstance(db, query.month, body);
+      // Reconcile against the current definition: bindings for retired sources (bc_subplan_transfer,
+      // futu_exercises, ...) are not sent by the page and must not survive in old instances.
+      const schemaRow = await db.queryOne<{ runtime_params_schema_json: unknown }>(
+        `select runtime_params_schema_json from workflow_definitions where code = $1 and status = 'active' limit 1`,
+        [MONTHLY_WORKFLOW_CODE],
+      );
+      const declaredSourceKeys = monthlySourcesFromSchema(schemaRow?.runtime_params_schema_json).map(
+        (source) => source.sourceKey,
+      );
+      const instance = await upsertMonthlyRunInstance(db, query.month, {
+        ...body,
+        allowedSourceKeys: declaredSourceKeys,
+      });
       // Re-resolve after a save: clearing a binding hands the source back to the inheritance chain,
       // and the page must show the file that took over instead of a stale one.
       return { instance, inheritedSources: await inheritedSourcesForInstance(db, instance) };

@@ -352,6 +352,11 @@ export async function upsertMonthlyRunInstance(
     operator?: string;
     sources?: Record<string, MonthlyRunSourceBinding | null>;
     fixedValues?: Record<string, number>;
+    /**
+     * Source keys the current workflow definition declares. Any other saved binding is retired and
+     * removed from the instance, so a source dropped from the schema cannot linger in old months.
+     */
+    allowedSourceKeys?: readonly string[];
   },
 ): Promise<MonthlyRunInstanceRecord> {
   // Validate before ensureMonthlyRunInstance: a rejected 0 must not create the month row as a side effect.
@@ -426,6 +431,15 @@ export async function upsertMonthlyRunInstance(
         [existing.id, sourceKey, fileId, sheetName],
       );
     }
+  }
+
+  // A saved instance must not keep bindings for sources the definition no longer declares: they were
+  // not written by this save (the page never sends them) and the runtime rejects them as unknown.
+  if (params.allowedSourceKeys && params.allowedSourceKeys.length > 0) {
+    await db.execute(
+      'delete from monthly_run_instance_sources where instance_id = $1 and not (source_key = any($2::text[]))',
+      [existing.id, [...params.allowedSourceKeys]],
+    );
   }
 
   return (await getMonthlyRunInstance(db, monthKey)) ?? existing;

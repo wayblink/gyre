@@ -795,4 +795,11 @@ select i.id, s.source_key, s.file_id, s.sheet_name
   ) as s(source_key, file_id, sheet_name)
  where s.file_id is not null
 on conflict (instance_id, source_key) do nothing;
+-- Retired input sources. Old months still carry these bindings; the runtime filters them out, but
+-- keeping the table clean avoids stale rows in history and queries. This has to run AFTER the legacy
+-- column backfill above: that migration re-inserts futu_exercises / bc_subplan_transfer from the old
+-- per-source columns, so a cleanup placed before it would be undone on every boot.
+delete from monthly_run_instance_sources
+ where source_key in ('futu_exercises', 'bc_subplan_transfer', 'cancel_restore_report');
+
 `;

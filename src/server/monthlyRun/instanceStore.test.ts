@@ -241,6 +241,35 @@ test('upserting a monthly source binding resolves logical path and writes the ge
   assert.deepEqual(childInsert?.params, [2, 'base_control_book', 82, null]);
 });
 
+test('saving bindings removes sources the current definition no longer declares', async () => {
+  const executeCalls: Array<{ text: string; params?: unknown[] }> = [];
+  const db: MonthlyRunDb = {
+    async query() {
+      return [];
+    },
+    async queryOne<T>(text: string): Promise<T | undefined> {
+      const sql = text.replace(/\s+/g, ' ').trim();
+      if (sql.includes('where i.month_key = $1')) return monthlyRunRow() as T;
+      if (sql.includes('from product_files')) return { id: 82 } as T;
+      return undefined;
+    },
+    async execute(text: string, params?: unknown[]) {
+      executeCalls.push({ text, params });
+    },
+  };
+
+  await upsertMonthlyRunInstance(db, '2026-06', {
+    sources: {
+      option_plans_summary: { fileId: 79, logicalPath: 'input/2026-06/options.xlsx' },
+    },
+    allowedSourceKeys: ['option_plans_summary', 'series_b'],
+  });
+
+  const cleanup = executeCalls.find((call) => call.text.includes('not (source_key = any'));
+  assert.ok(cleanup, 'expected a cleanup of bindings the definition no longer declares');
+  assert.deepEqual(cleanup?.params, [2, ['option_plans_summary', 'series_b']]);
+});
+
 /**
  * 0 is a legitimate monthly constant: Cullgen common stock is 0 for every month before the 2026-05 merger,
  * and the SubPlan total is 0 before 2024-07. The workflow derives those values from the Control Book with
