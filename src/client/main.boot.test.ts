@@ -108,7 +108,7 @@ const FALLBACK = {
 };
 
 let bootCount = 0;
-let lastRequests: Array<{ url: string; method: string }> = [];
+let lastRequests: Array<{ url: string; method: string; body?: unknown }> = [];
 
 async function bootApp(stubs = API_STUBS, settleMs = 250, url?: string) {
   const window = installAppDom(url);
@@ -1401,7 +1401,7 @@ test('the cancellation-record page boots, binds its controls, and renders record
   assert.equal(doc.getElementById('cancellationPaginationSummary')?.textContent?.includes('1'), true);
 });
 
-test('the file-name pattern starts collapsed and toggles from its icon', async () => {
+test('the file-name pattern only lives in the configuration card, not the source table', async () => {
   const window = await bootMonthlyRunPage([
     ...API_STUBS,
     {
@@ -1429,23 +1429,18 @@ test('the file-name pattern starts collapsed and toggles from its icon', async (
     },
   ]);
   const doc = window.document;
-  const trigger = doc.querySelector<HTMLButtonElement>('[data-source-template-toggle="incremental_control_book"]');
-  const body = doc.querySelector<HTMLElement>('[data-source-template-body="incremental_control_book"]');
-  assert.ok(trigger, 'the pattern trigger must render');
-  assert.ok(body, 'the pattern panel must render with the row');
-  assert.equal(trigger.getAttribute('aria-expanded'), 'false');
-  assert.ok(body.classList.contains('hidden'), 'the pattern starts collapsed');
-  assert.match(body.textContent ?? '', /Control_Books_Detail_Data_DD\.MM\.YYYY_HH\.mm\.xlsx/);
-
-  trigger.click();
-  await new Promise((resolve) => setTimeout(resolve, 30));
-  assert.ok(!body.classList.contains('hidden'), 'clicking the icon reveals the pattern');
-  assert.equal(trigger.getAttribute('aria-expanded'), 'true');
-
-  trigger.click();
-  await new Promise((resolve) => setTimeout(resolve, 30));
-  assert.ok(body.classList.contains('hidden'), 'clicking again hides it');
-  assert.equal(trigger.getAttribute('aria-expanded'), 'false');
+  // The expected file name moved into the configuration card; the table row shows only the badge
+  // and the purpose text, so a pattern icon there would be a dead control.
+  assert.equal(
+    doc.querySelector('#monthlyRunSourcesBody [data-source-template-toggle]'),
+    null,
+    'the source table must not render a pattern trigger',
+  );
+  assert.equal(
+    doc.querySelector('#monthlyRunSourcesBody [data-source-template-body]'),
+    null,
+    'the source table must not render a pattern panel',
+  );
 });
 
 test('the file-name pattern also toggles inside the per-source configuration card', async () => {
@@ -1485,15 +1480,95 @@ test('the file-name pattern also toggles inside the per-source configuration car
   const modalBody = modal?.querySelector<HTMLElement>('[data-source-template-body]');
   const tableBody = doc.querySelector<HTMLElement>('#monthlyRunSourcesBody [data-source-template-body]');
   assert.ok(modalTrigger && modalBody, 'the configuration card must render the trigger and its panel');
+  assert.equal(tableBody, null, 'the table no longer renders a pattern panel');
 
   modalTrigger.click();
   await new Promise((resolve) => setTimeout(resolve, 30));
   assert.ok(!modalBody.classList.contains('hidden'), 'the card panel must open');
-  assert.ok(tableBody?.classList.contains('hidden'), 'the table panel must stay untouched');
 
   modalTrigger.click();
   await new Promise((resolve) => setTimeout(resolve, 30));
   assert.ok(modalBody.classList.contains('hidden'), 'the card panel must close again');
+});
+
+test('monthly constants share one edit mode and save only the rows that changed', async () => {
+  const instance = {
+    id: 1,
+    monthKey: '2026-09',
+    operator: 'Administrator',
+    status: 'pending',
+    sources: {},
+    fixedValues: {
+      optionsOutstandingCullgen: 0,
+      optionsAvailableCullgen: 0,
+      warrantsConvertiblePreferred: 540666,
+      cullgenCommonStock: 14450527,
+      gyre2023ChinaSubPlanTotal: 7815396,
+    },
+  };
+  const window = await bootMonthlyRunPage([
+    ...API_STUBS,
+    {
+      match: /\/api\/monthly-runs\/instance\?/,
+      respond: { instance, inheritedSources: [] },
+    },
+    {
+      match: /\/api\/monthly-runs\/source-config$/,
+      respond: {
+        workflowCode: 'gyre-captable-summary-v2',
+        workflowName: 'CapTable Summary',
+        workflowVersion: MONTHLY_WORKFLOW_VERSION,
+        sources: [],
+        fixedValues: [],
+      },
+    },
+  ]);
+  const doc = window.document as Document;
+  const inputs = Array.from(doc.querySelectorAll<HTMLInputElement>('[data-const-key]'));
+  assert.equal(inputs.length, 5, 'every monthly constant renders an input');
+  assert.ok(
+    inputs.every((input: HTMLInputElement) => input.disabled),
+    'constants start read-only',
+  );
+  // The explanation is a column, so every row shows its purpose without a click.
+  assert.match(doc.getElementById('monthlyRunConstantsBlock')?.textContent ?? '', /Total Fully Diluted/);
+
+  doc.querySelector<HTMLButtonElement>('[data-constants-edit]')?.click();
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  const unlocked = Array.from(doc.querySelectorAll<HTMLInputElement>('[data-const-key]'));
+  assert.ok(
+    unlocked.every((input: HTMLInputElement) => !input.disabled),
+    'one Edit button unlocks every constant',
+  );
+  assert.ok(doc.querySelector('[data-constants-save]'), 'Save appears next to Cancel');
+  assert.ok(doc.querySelector('[data-constants-cancel]'), 'Cancel appears next to Save');
+
+  unlocked[0].value = '1234';
+  unlocked[1].value = '5678';
+  doc.querySelector<HTMLButtonElement>('[data-constants-save]')?.click();
+  await new Promise((resolve) => setTimeout(resolve, 120));
+
+  const put = lastRequests.find(
+    (request) => request.method === 'PUT' && request.url.includes('/api/monthly-runs/instance'),
+  );
+  assert.ok(put, 'saving sends a PUT to the instance');
+  const body = JSON.parse(String(put?.body ?? '{}')) as { fixedValues?: Record<string, number> };
+  assert.deepEqual(
+    body.fixedValues,
+    { optionsOutstandingCullgen: 1234, optionsAvailableCullgen: 5678 },
+    'only the edited rows are submitted',
+  );
+});
+
+test('the Input Files card title and column headers are localised', async () => {
+  const window = await bootMonthlyRunPage();
+  const doc = window.document;
+  assert.equal(doc.querySelector('[data-input-files-title]')?.textContent, '输入文件');
+  assert.equal(doc.querySelector('[data-file-name-column-label]')?.textContent, '文件名');
+  assert.equal(doc.querySelector('[data-uploaded-file-column-label]')?.textContent, '已上传文件');
+  assert.equal(doc.querySelector('[data-uploaded-time-column-label]')?.textContent, '上传时间');
+  assert.equal(doc.querySelector('[data-actions-column-label]')?.textContent, '操作');
+  assert.equal(doc.querySelector('[data-description-column-label]')?.textContent, '说明');
 });
 
 test('the tour picker marks the page you are actually on', async () => {

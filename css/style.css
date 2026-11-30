@@ -4394,6 +4394,25 @@ a.product-card:focus-visible {
 }
 
 .collapse-row__btn,
+.card-title-group {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.card-title-group .card-collapse__btn {
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-lg);
+  background: var(--bg-card);
+  color: var(--text-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+
 .card-collapse__btn {
   border: none;
   background: transparent;
@@ -9326,27 +9345,12 @@ textarea.form-input {
 }
 
 .monthly-run-constants-card .monthly-run-constants__header {
-    position: relative;
     align-items: center;
     gap: var(--space-4);
-    padding-right: var(--space-12);
 }
 
 .monthly-run-constants-card .monthly-run-constants-toggle {
-    position: absolute;
-    top: var(--space-4);
-    right: var(--space-5);
     margin-left: 0;
-    width: 34px;
-    height: 34px;
-    border: 1px solid var(--border-default);
-    border-radius: var(--radius-lg);
-    background: var(--bg-card);
-    color: var(--text-secondary);
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    padding: 0;
 }
 
 .monthly-run-constants-toggle svg {
@@ -9384,7 +9388,7 @@ textarea.form-input {
 }
 
 .monthly-run-constants__table {
-    min-width: 620px;
+    min-width: 860px;
 }
 
 .monthly-run-constants__table th,
@@ -9393,15 +9397,40 @@ textarea.form-input {
 }
 
 .monthly-run-constants__table th:nth-child(1) {
-    width: 42%;
+    width: 26%;
 }
 
 .monthly-run-constants__table th:nth-child(2) {
-    width: 180px;
+    width: 200px;
 }
 
+/* The explanation is a real column, so it gets the free width instead of a fixed slot. */
 .monthly-run-constants__table th:nth-child(3) {
-    width: 180px;
+    width: auto;
+}
+
+.monthly-run-constants__desc {
+    color: var(--text-secondary);
+    font-size: var(--text-sm);
+    line-height: 1.5;
+}
+
+.monthly-run-constants__value {
+    width: 200px;
+}
+
+/* One shared edit mode: a single Edit button switches the whole table. */
+.monthly-run-constants__toolbar {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    margin-left: auto;
+}
+
+.monthly-run-constants__toolbar-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
 }
 
 .monthly-run-constants__label {

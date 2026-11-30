@@ -1388,10 +1388,8 @@
 
                     <div class="card monthly-run-input-card" id="monthlyRunInputCard">
                         <div class="card-header">
-                            <div>
-                                <h3 class="card-title" id="modalTitle">Input Files</h3>
-                            </div>
-                            <div class="monthly-run-input-actions">
+                            <div class="card-title-group">
+                                <h3 class="card-title" id="modalTitle" data-input-files-title="true">Input Files</h3>
                                 <button class="card-collapse__btn monthly-run-input-toggle" id="btnToggleMonthlyRunInput" type="button" aria-expanded="true" aria-controls="monthlyRunInputBody" title="Collapse Input Files">
                                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
                                 </button>
@@ -1410,7 +1408,7 @@
                                     <thead>
                                         <tr>
                                             <th id="monthlyRunColFile">
-                                                <span>File Name</span>
+                                                <span data-file-name-column-label="true">File Name</span>
                                             </th>
                                             <th id="monthlyRunColDescription">
                                                 <span data-description-column-label="true">说明</span>
@@ -1419,9 +1417,9 @@
                                                 </button>
                                                 <span class="monthly-run-source-help-popover monthly-run-source-help-popover--header hidden" data-required-help-header-popover="true"></span>
                                             </th>
-                                            <th id="monthlyRunColUploaded">Uploaded file</th>
-                                            <th id="monthlyRunColUploadedTime">Uploaded time</th>
-                                            <th id="monthlyRunColActions">Actions</th>
+                                            <th id="monthlyRunColUploaded"><span data-uploaded-file-column-label="true">Uploaded file</span></th>
+                                            <th id="monthlyRunColUploadedTime"><span data-uploaded-time-column-label="true">Uploaded time</span></th>
+                                            <th id="monthlyRunColActions"><span data-actions-column-label="true">Actions</span></th>
                                         </tr>
                                     </thead>
                                     <tbody id="monthlyRunSourcesBody"></tbody>

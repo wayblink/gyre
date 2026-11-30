@@ -360,7 +360,7 @@ export const TEXTS = {
     optionalNotConfigured: { 'zh-CN': '未配置（可选）', 'en-US': 'Not configured (optional)' },
     requiredBadge: { 'zh-CN': '必须', 'en-US': 'Required' },
     optionalBadge: { 'zh-CN': '可选', 'en-US': 'Optional' },
-    optionalInherit: { 'zh-CN': '可选 · 继承', 'en-US': 'Optional · Inherit' },
+    optionalInherit: { 'zh-CN': '继承', 'en-US': 'Inherit' },
     optionalValidation: { 'zh-CN': '可选 · 校验', 'en-US': 'Optional · Validation' },
     optionalSupplement: { 'zh-CN': '可选 · 补充', 'en-US': 'Optional · Supplement' },
     optionalSourceHint: {
@@ -402,6 +402,11 @@ export const TEXTS = {
     copiedFileName: { 'zh-CN': '文件名已复制', 'en-US': 'File name copied' },
     copyFileNameFailed: { 'zh-CN': '复制文件名失败', 'en-US': 'Failed to copy file name' },
     descriptionColumn: { 'zh-CN': '说明', 'en-US': 'Notes' },
+    inputFilesTitle: { 'zh-CN': '输入文件', 'en-US': 'Input Files' },
+    fileNameColumn: { 'zh-CN': '文件名', 'en-US': 'File Name' },
+    uploadedFileColumn: { 'zh-CN': '已上传文件', 'en-US': 'Uploaded file' },
+    uploadedTimeColumn: { 'zh-CN': '上传时间', 'en-US': 'Uploaded time' },
+    actionsColumn: { 'zh-CN': '操作', 'en-US': 'Actions' },
     requiredHelp: { 'zh-CN': '说明列取值含义', 'en-US': 'Notes column value meanings' },
     requiredHelpHint: {
       'zh-CN':

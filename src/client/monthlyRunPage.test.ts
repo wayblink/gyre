@@ -636,43 +636,49 @@ test('monthly constants are rendered on the main Monthly Update page and saved r
   assert.match(block, /MONTHLY_FIXED_VALUE_DEFS\.map\(/);
   assert.match(block, /fv\[def\.key\]/);
 
-  // Constants use the same table treatment as Input Configuration, with a header and per-row actions.
+  // Constants use the same table treatment as Input Configuration, but with one shared edit mode.
   assert.match(block, /monthly-run-constants__table/);
   assert.match(block, /monthlyConstantName/);
   assert.match(block, /monthlyConstantValue/);
-  assert.match(block, /monthlyConstantActions/);
-  assert.match(block, /data-constant-edit/);
-  assert.match(block, /data-constant-save/);
-  assert.match(block, /data-constant-cancel/);
+  assert.match(block, /descriptionColumn/);
+  // Value comes before the notes column, and the buttons use the same primary style as 执行.
+  assert.ok(
+    block.indexOf('monthlyConstantValue') < block.indexOf('descriptionColumn'),
+    'the value column precedes the notes column',
+  );
+  assert.match(block, /btn btn-primary monthly-run-constants__edit/);
+  assert.match(block, /data-constants-edit/);
+  assert.match(block, /data-constants-save/);
+  assert.match(block, /data-constants-cancel/);
+  assert.doesNotMatch(block, /data-constant-edit/);
   assert.doesNotMatch(block, /btnSaveMonthlyConstants/);
-  assert.match(block, /data-constant-help/);
-  assert.match(block, /data-constant-help-popover/);
+  assert.doesNotMatch(block, /data-constant-help/);
+  assert.match(block, /monthly-run-constants__desc/);
   assert.match(block, /monthly-run-constants-toggle/);
   assert.match(block, /monthlyConstantsCollapsed/);
   assert.doesNotMatch(block, /monthlyConstantsHint/);
-  assert.doesNotMatch(block, /monthly-run-constants__desc/);
   assert.match(block, /card-title monthly-run-constants__title/);
   assert.match(html, /monthly-run-topbar-month/);
   assert.doesNotMatch(main, /\$\{pageTitleFor\('monthly'\)\} \/ \$\{pageTitleFor\('monthlyrun'\)\}/);
 
-  // Each variable carries a bilingual business explanation rendered under it.
+  // Each variable carries a bilingual business explanation, rendered as its own column.
   assert.match(block, /def\.description\[lang\(\)\]/);
-  assert.match(block, /data-constant-help-popover/);
+  assert.match(block, /monthly-run-constants__desc/);
   for (const def of MONTHLY_FIXED_VALUE_DEFS) {
     assert.ok(def.description['zh-CN'].length > 0, `${def.key} missing zh-CN description`);
     assert.ok(def.description['en-US'].length > 0, `${def.key} missing en-US description`);
   }
 
-  // Each row saves only its own parsed value; blank, non-numeric and 0 are rejected.
-  assert.match(block, /parseMonthlyConstantValue\(input\.value\)/);
+  // Saving submits only the changed rows in one request; a non-numeric value blocks the save.
+  assert.match(block, /parseMonthlyConstantValue\(text\)/);
   assert.match(block, /monthlyConstantInvalid/);
-  assert.match(block, /saveInstance\(\{ fixedValues: \{ \[key\]: parsed \} \}\)/);
+  assert.match(block, /saveInstance\(\{ fixedValues: changed \}\)/);
 
   // Inputs and actions use the same table treatment as the source configuration.
   const stylesheet = readFileSync(new URL('../../css/style.css', import.meta.url), 'utf8');
   assert.match(stylesheet, /\.monthly-run-constants__table-wrap\s*\{/);
-  assert.match(stylesheet, /\.monthly-run-constants__actions\s*\{/);
-  assert.match(stylesheet, /\.monthly-run-constants__help\s*\{/);
+  assert.match(stylesheet, /\.monthly-run-constants__toolbar\s*\{/);
+  assert.match(stylesheet, /\.monthly-run-constants__desc\s*\{/);
   assert.match(stylesheet, /\.monthly-run-constants-toggle\s*\{/);
   assert.match(stylesheet, /\.monthly-run-constants-card\.is-collapsed \.monthly-run-constants-toggle svg/);
   const inputStyles = stylesheet.match(/\.monthly-run-constants__input\s*\{[\s\S]*?\}/)?.[0] ?? '';

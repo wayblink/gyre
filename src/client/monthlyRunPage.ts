@@ -276,25 +276,27 @@ export const MONTHLY_FIXED_VALUE_DEFS: ReadonlyArray<{
     key: 'optionsOutstandingCullgen',
     label: { 'zh-CN': 'Options Outstanding - Cullgen', 'en-US': 'Options Outstanding - Cullgen' },
     description: {
-      'zh-CN': 'Cullgen 授予且已发行、尚未行权的期权数，作为固定项计入 Total Fully Diluted。',
-      'en-US': 'Granted and issued Cullgen options not yet exercised; added as a fixed term into Total Fully Diluted.',
+      'zh-CN': 'Cullgen 已授予并发行、但尚未行权的期权数。作为固定项计入 Total Fully Diluted。',
+      'en-US':
+        'Cullgen options that are granted and issued but not yet exercised. Added as a fixed term to Total Fully Diluted.',
     },
   },
   {
     key: 'optionsAvailableCullgen',
     label: { 'zh-CN': 'Options Available - Cullgen', 'en-US': 'Options Available - Cullgen' },
     description: {
-      'zh-CN': 'Cullgen 计划池中仍可供未来授予的期权额度，作为固定项计入 Total Fully Diluted。',
+      'zh-CN': 'Cullgen 期权池中尚未授予、可供未来发放的额度。作为固定项计入 Total Fully Diluted。',
       'en-US':
-        'Remaining Cullgen pool capacity available for future grants; added as a fixed term into Total Fully Diluted.',
+        'Cullgen options still available in the pool for future grants. Added as a fixed term to Total Fully Diluted.',
     },
   },
   {
     key: 'warrantsConvertiblePreferred',
     label: { 'zh-CN': 'Warrants for Convertible Preferred Stock', 'en-US': 'Warrants for Convertible Preferred Stock' },
     description: {
-      'zh-CN': '与可转换优先股对应的认股权证数，作为固定项计入 Total Fully Diluted。',
-      'en-US': 'Warrants attached to convertible preferred stock; added as a fixed term into Total Fully Diluted.',
+      'zh-CN': '随可转换优先股发行的认股权证数。作为固定项计入 Total Fully Diluted。',
+      'en-US':
+        'Warrants issued alongside the convertible preferred stock. Added as a fixed term to Total Fully Diluted.',
     },
   },
   {
@@ -302,9 +304,9 @@ export const MONTHLY_FIXED_VALUE_DEFS: ReadonlyArray<{
     label: { 'zh-CN': 'Cullgen Common Stock', 'en-US': 'Cullgen Common Stock' },
     description: {
       'zh-CN':
-        'Cullgen 已发行普通股总数的对账基准值，与 EQ Control Book 的 Agr. & Pl. of Merger 行（同样按 As of Date 截断）比对，不一致则阻断。合并发生前（2026-05 之前）该值为 0，这是合法值。',
+        'Cullgen 已发行普通股总数的对账基准。与 EQ Control Book 的 Agr. & Pl. of Merger 行（同样按 As of Date 截断）比对，不一致会阻断运行。合并发生前（2026-05 之前）该值为 0，属合法值。',
       'en-US':
-        'Reconciliation baseline for total Cullgen common stock outstanding, compared against the EQ Control Book Agr. & Pl. of Merger row (also truncated at As of Date); a disagreement blocks. Before the merger (2026-05) this value is 0, which is a legitimate value.',
+        'Reconciliation baseline for total Cullgen common stock issued, compared against the EQ Control Book Agr. & Pl. of Merger row (also truncated at As of Date); a mismatch blocks the run. Before the merger (prior to 2026-05) the value is 0, which is valid.',
     },
   },
   {
@@ -312,9 +314,9 @@ export const MONTHLY_FIXED_VALUE_DEFS: ReadonlyArray<{
     label: { 'zh-CN': 'Gyre 2023 China SubPlan Total', 'en-US': 'Gyre 2023 China SubPlan Total' },
     description: {
       'zh-CN':
-        'Gyre 2023 中国子计划期权总数的对账基准值，与 EQ Control Book 的 Equity Inc.Sub-Pl. Futu Network Technology 行（同样按 As of Date 截断）比对，不一致则阻断。该行出现前（2024-07 之前）该值为 0，这是合法值。',
+        'Gyre 2023 中国子计划期权总数的对账基准。与 EQ Control Book 的 Equity Inc.Sub-Pl. Futu Network Technology 行（同样按 As of Date 截断）比对，不一致会阻断运行。该行出现前（2024-07 之前）该值为 0，属合法值。',
       'en-US':
-        'Reconciliation baseline for the Gyre 2023 China sub-plan option total, compared against the EQ Control Book Equity Inc.Sub-Pl. Futu Network Technology row (also truncated at As of Date); a disagreement blocks. Before that row exists (2024-07) the value is 0, which is legitimate.',
+        'Reconciliation baseline for the Gyre 2023 China sub-plan option total, compared against the EQ Control Book Equity Inc.Sub-Pl. Futu Network Technology row (also truncated at As of Date); a mismatch blocks the run. Before that row exists (prior to 2024-07) the value is 0, which is valid.',
     },
   },
 ];
@@ -741,6 +743,7 @@ export function createMonthlyRunPage({
   const followingRuns = new Map<number, Promise<void>>();
   let isSavingSources = false;
   let monthlyConstantsCollapsed = false;
+  let monthlyConstantsEditing = false;
   const expandedWarningTaskIds = new Set<string>();
 
   function lang(): AppLanguage {
@@ -894,6 +897,19 @@ export function createMonthlyRunPage({
     el('monthlyRunSourcesBody').innerHTML = renderBusinessDefinedSourceRows();
     const descriptionLabel = document.querySelector<HTMLElement>('[data-description-column-label]');
     if (descriptionLabel) descriptionLabel.textContent = tt('descriptionColumn');
+    // The card title and the other column headers are static English in the page shell; translate
+    // them with the rest of the table so the section is fully localised.
+    const tableChrome: Array<[string, Parameters<typeof tt>[0]]> = [
+      ['[data-input-files-title]', 'inputFilesTitle'],
+      ['[data-file-name-column-label]', 'fileNameColumn'],
+      ['[data-uploaded-file-column-label]', 'uploadedFileColumn'],
+      ['[data-uploaded-time-column-label]', 'uploadedTimeColumn'],
+      ['[data-actions-column-label]', 'actionsColumn'],
+    ];
+    for (const [selector, key] of tableChrome) {
+      const node = document.querySelector<HTMLElement>(selector);
+      if (node) node.textContent = tt(key);
+    }
     // The badge values (Required / Optional · Inherit / …) are jargon, so the column keeps a legend.
     const requiredHelp = document.querySelector<HTMLButtonElement>('[data-required-help-header]');
     const requiredPopover = document.querySelector<HTMLElement>('[data-required-help-header-popover]');
@@ -958,19 +974,33 @@ export function createMonthlyRunPage({
     renderMonthlyConstants();
   }
 
-  // Monthly fixed values rendered on the main Monthly Update page (below the source table),
-  // so admins can review and edit them without opening the source modal. Each row saves its
-  // own value so a partial edit cannot overwrite unrelated monthly constants.
+  // Monthly fixed values rendered on the main Monthly Update page (below the source table).
+  // One shared edit mode: a single Edit button unlocks every value, Save submits the changed rows in
+  // one request, Cancel restores the stored values. The explanation is a table column, not a popover.
   function renderMonthlyConstants() {
     const host = el('monthlyRunConstantsBlock');
     if (!host) return;
     const fv = currentInstance?.fixedValues ?? {};
+    const editing = monthlyConstantsEditing;
     host.innerHTML = `
       <div class="card-header monthly-run-constants__header">
-        <h3 class="card-title monthly-run-constants__title">${escapeHtml(tt('monthlyConstantsTitle'))}</h3>
-        <button class="card-collapse__btn monthly-run-constants-toggle" type="button" aria-expanded="${String(!monthlyConstantsCollapsed)}" aria-controls="monthlyRunConstantsBody" title="${escapeHtml(monthlyConstantsCollapsed ? tt('expandMonthlyConstants') : tt('collapseMonthlyConstants'))}">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
-        </button>
+        <div class="card-title-group">
+          <h3 class="card-title monthly-run-constants__title">${escapeHtml(tt('monthlyConstantsTitle'))}</h3>
+          <button class="card-collapse__btn monthly-run-constants-toggle" type="button" aria-expanded="${String(!monthlyConstantsCollapsed)}" aria-controls="monthlyRunConstantsBody" title="${escapeHtml(monthlyConstantsCollapsed ? tt('expandMonthlyConstants') : tt('collapseMonthlyConstants'))}">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+        </div>
+        <div class="monthly-run-constants__toolbar">
+          <button class="btn btn-primary monthly-run-constants__edit${editing ? ' hidden' : ''}" type="button" data-constants-edit title="${escapeHtml(tt('editMonthlyConstant'))}" aria-label="${escapeHtml(tt('editMonthlyConstant'))}">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m4 16.5-.8 3.3 3.3-.8L18.2 7.3a2.1 2.1 0 0 0-3-3L4 16.5Z"></path><path d="m13.8 5.2 3 3"></path></svg><span>${escapeHtml(tt('editMonthlyConstant'))}</span>
+          </button>
+          <span class="monthly-run-constants__toolbar-actions${editing ? '' : ' hidden'}" data-constants-actions>
+            <button class="btn btn-primary monthly-run-constants__save" type="button" data-constants-save title="${escapeHtml(tt('saveMonthlyConstant'))}" aria-label="${escapeHtml(tt('saveMonthlyConstant'))}">
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m5 12 4.5 4.5L19 7"></path></svg><span>${escapeHtml(tt('saveMonthlyConstant'))}</span>
+            </button>
+            <button class="btn btn-secondary monthly-run-constants__cancel" type="button" data-constants-cancel title="${escapeHtml(tt('cancelMonthlyConstant'))}" aria-label="${escapeHtml(tt('cancelMonthlyConstant'))}">${escapeHtml(tt('cancelMonthlyConstant'))}</button>
+          </span>
+        </div>
       </div>
       <div class="card-body monthly-run-constants-body" id="monthlyRunConstantsBody">
       <div class="monthly-run-constants__table-wrap">
@@ -979,22 +1009,16 @@ export function createMonthlyRunPage({
             <tr>
               <th>${escapeHtml(tt('monthlyConstantName'))}</th>
               <th>${escapeHtml(tt('monthlyConstantValue'))}</th>
-              <th>${escapeHtml(tt('monthlyConstantActions'))}</th>
+              <th>${escapeHtml(tt('descriptionColumn'))}</th>
             </tr>
           </thead>
           <tbody>
             ${MONTHLY_FIXED_VALUE_DEFS.map(
               (def) => `
               <tr data-constant-row="${escapeHtml(def.key)}">
-                <td class="monthly-run-constants__label"><span>${escapeHtml(def.label[lang()] ?? def.label['zh-CN'])}</span><button type="button" class="monthly-run-constants__help" data-constant-help="${escapeHtml(def.key)}" aria-label="${escapeHtml(def.description[lang()] ?? def.description['zh-CN'])}" title="${escapeHtml(def.description[lang()] ?? def.description['zh-CN'])}"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"></circle><path d="M9.8 9a2.3 2.3 0 1 1 3.8 1.7c-.9.7-1.6 1.1-1.6 2.3"></path><path d="M12 16.5h.01"></path></svg></button><span class="monthly-run-constants__help-popover hidden" data-constant-help-popover="${escapeHtml(def.key)}">${escapeHtml(def.description[lang()] ?? def.description['zh-CN'])}</span></td>
-                <td><input class="search-input monthly-run-constants__input" type="text" inputmode="decimal" data-const-key="${escapeHtml(def.key)}" value="${fv[def.key] === undefined ? '' : escapeHtml(String(fv[def.key]))}" disabled></td>
-                <td class="monthly-run-constants__actions">
-                  <button class="source-upload-btn monthly-run-constants__edit" type="button" data-constant-edit="${escapeHtml(def.key)}" title="${escapeHtml(tt('editMonthlyConstant'))}" aria-label="${escapeHtml(tt('editMonthlyConstant'))}"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m4 16.5-.8 3.3 3.3-.8L18.2 7.3a2.1 2.1 0 0 0-3-3L4 16.5Z"></path><path d="m13.8 5.2 3 3"></path></svg><span>${escapeHtml(tt('editMonthlyConstant'))}</span></button>
-                  <span class="monthly-run-constants__edit-actions hidden" data-constant-edit-actions="${escapeHtml(def.key)}">
-                    <button class="source-upload-btn monthly-run-constants__save" type="button" data-constant-save="${escapeHtml(def.key)}" title="${escapeHtml(tt('saveMonthlyConstant'))}" aria-label="${escapeHtml(tt('saveMonthlyConstant'))}"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m5 12 4.5 4.5L19 7"></path></svg><span>${escapeHtml(tt('saveMonthlyConstant'))}</span></button>
-                    <button class="source-file-delete source-file-delete--text monthly-run-constants__cancel" type="button" data-constant-cancel="${escapeHtml(def.key)}" title="${escapeHtml(tt('cancelMonthlyConstant'))}" aria-label="${escapeHtml(tt('cancelMonthlyConstant'))}">${escapeHtml(tt('cancelMonthlyConstant'))}</button>
-                  </span>
-                </td>
+                <td class="monthly-run-constants__label"><span>${escapeHtml(def.label[lang()] ?? def.label['zh-CN'])}</span></td>
+                <td class="monthly-run-constants__value"><input class="search-input monthly-run-constants__input" type="text" inputmode="decimal" data-const-key="${escapeHtml(def.key)}" value="${fv[def.key] === undefined ? '' : escapeHtml(String(fv[def.key]))}" ${editing ? '' : 'disabled'}></td>
+                <td class="monthly-run-constants__desc">${escapeHtml(def.description[lang()] ?? def.description['zh-CN'])}</td>
               </tr>`,
             ).join('')}
           </tbody>
@@ -1014,55 +1038,46 @@ export function createMonthlyRunPage({
       );
     });
 
-    host.querySelectorAll<HTMLButtonElement>('[data-constant-help]').forEach((button) => {
-      button.addEventListener('click', () => {
-        const key = button.dataset.constantHelp;
-        if (!key) return;
-        host
-          .querySelector<HTMLElement>(`[data-constant-help-popover="${CSS.escape(key)}"]`)
-          ?.classList.toggle('hidden');
-      });
+    host.querySelector<HTMLButtonElement>('[data-constants-edit]')?.addEventListener('click', () => {
+      monthlyConstantsEditing = true;
+      renderMonthlyConstants();
+      el('monthlyRunConstantsBlock')
+        ?.querySelector<HTMLInputElement>('.monthly-run-constants__input:not([disabled])')
+        ?.focus();
     });
 
-    host.querySelectorAll<HTMLButtonElement>('[data-constant-edit]').forEach((button) => {
-      button.addEventListener('click', () => {
-        const key = button.dataset.constantEdit;
-        if (!key) return;
-        const input = host.querySelector<HTMLInputElement>(`[data-const-key="${CSS.escape(key)}"]`);
-        const actions = host.querySelector<HTMLElement>(`[data-constant-edit-actions="${CSS.escape(key)}"]`);
-        if (!input || !actions) return;
-        input.disabled = false;
-        button.classList.add('hidden');
-        actions.classList.remove('hidden');
-        input.focus();
-        input.select();
-      });
+    host.querySelector<HTMLButtonElement>('[data-constants-cancel]')?.addEventListener('click', () => {
+      monthlyConstantsEditing = false;
+      renderMonthlyConstants();
     });
 
-    host.querySelectorAll<HTMLButtonElement>('[data-constant-cancel]').forEach((button) => {
-      button.addEventListener('click', () => renderMonthlyConstants());
-    });
-
-    host.querySelectorAll<HTMLButtonElement>('[data-constant-save]').forEach((button) => {
-      button.addEventListener('click', () => {
-        const key = button.dataset.constantSave;
-        if (!key) return;
-        const input = host.querySelector<HTMLInputElement>(`[data-const-key="${CSS.escape(key)}"]`);
-        if (!input) return;
-        const parsed = parseMonthlyConstantValue(input.value);
+    host.querySelector<HTMLButtonElement>('[data-constants-save]')?.addEventListener('click', () => {
+      const inputs = Array.from(host.querySelectorAll<HTMLInputElement>('[data-const-key]'));
+      const changed: Record<string, number> = {};
+      for (const input of inputs) {
+        const key = input.dataset.constKey;
+        if (!key) continue;
+        const before = fv[key] === undefined ? '' : String(fv[key]).trim();
+        const text = input.value.trim();
+        if (text === before) continue;
+        const parsed = parseMonthlyConstantValue(text);
         if (parsed === null) {
           notify(tt('monthlyConstantInvalid'), { type: 'warning' });
+          input.focus();
           return;
         }
-        void (async () => {
-          try {
-            await saveInstance({ fixedValues: { [key]: parsed } });
-            notify(tt('monthlyConstantsSaved'), { type: 'success' });
-          } catch (error) {
-            notify(error instanceof Error ? error.message : String(error), { type: 'error' });
-          }
-        })();
-      });
+        changed[key] = parsed;
+      }
+      void (async () => {
+        try {
+          if (Object.keys(changed).length > 0) await saveInstance({ fixedValues: changed });
+          monthlyConstantsEditing = false;
+          renderMonthlyConstants();
+          notify(tt('monthlyConstantsSaved'), { type: 'success' });
+        } catch (error) {
+          notify(error instanceof Error ? error.message : String(error), { type: 'error' });
+        }
+      })();
     });
   }
 
@@ -1172,10 +1187,8 @@ export function createMonthlyRunPage({
             <div class="source-description-inline">
               <div class="source-description-aside">
                 ${requirementBadge}
-                ${sourceFileNameTrigger(source, tt)}
               </div>
               <span class="source-purpose">${escapeHtml(sourceDescription(source, lang()))}</span>
-              ${sourceFileNameBody(source, tt)}
             </div>
           </td>
           <td class="source-uploaded-cell">${uploaded}</td>
