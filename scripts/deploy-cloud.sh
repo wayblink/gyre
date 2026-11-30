@@ -68,8 +68,26 @@ const { Client } = require("pg");
 
 echo "=== [1/6] 拉取最新代码 ==="
 cd "$PROJECT_DIR"
+if [ -n "$(git status --porcelain)" ]; then
+  echo "✘ 工作区有未提交改动，先清理再部署："
+  git status --short
+  exit 1
+fi
 git fetch origin main
-git pull --ff-only
+if git symbolic-ref -q HEAD >/dev/null; then
+  # 正常的分支状态：只允许快进
+  git pull --ff-only
+else
+  # 之前用「git checkout <sha>」部署过，仓库停在 detached HEAD：
+  # 切回 main（没有就基于 origin/main 创建）后再快进。
+  echo "检测到 detached HEAD，切回 main 并快进到 origin/main"
+  if git show-ref --verify --quiet refs/heads/main; then
+    git checkout main
+  else
+    git checkout -b main origin/main
+  fi
+  git merge --ff-only origin/main
+fi
 git log --oneline -1
 
 echo "=== [2/6] 重建并启动服务 ==="
