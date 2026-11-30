@@ -21,6 +21,24 @@ import type { ProductFileSummary, SummaryCapitalizationSource, SummarySnapshot }
  * used for deltas, and the capitalization source-file options — all of which only this page reads.
  */
 
+/** The Capitalization Summary row whose number is built from Omnibus/Comment rows of the Control Book. */
+const BC_SUBPLAN_ROW_PATTERN = /subplan.*transferred to futu/i;
+
+type BcSubplanTransferDetail = {
+  month: string;
+  total: number;
+  duplicateGroupCount: number;
+  source: { fileId: number; logicalPath: string };
+  rows: Array<{
+    asOfDate: string | null;
+    processDate: string | null;
+    transType: string;
+    sharesIssued: number;
+    issuedOutstanding: number;
+    comment: string;
+  }>;
+};
+
 export type CaptablePageDeps = {
   el: <T extends HTMLElement>(id: string) => T;
   api: <T>(url: string, options?: RequestInit) => Promise<T>;
@@ -206,10 +224,20 @@ export function createCaptablePage(deps: CaptablePageDeps, host: CaptablePageHos
           }
           const percent = formatCapitalizationPercent(item.percent);
           const isTotalRow = isTotalFullyDilutedRow(item.description);
+          const drilldownLabel = deps.escapeHtml(
+            deps.getLanguage() === 'en-US'
+              ? 'Show the Omnibus rows behind this number'
+              : '查看构成这个数字的 Omnibus 明细',
+          );
+          const sharesCell = BC_SUBPLAN_ROW_PATTERN.test(item.description ?? '')
+            ? `<span class="cap-drilldown-cell">${deps.formatNumber(item.shares)}<button type="button" class="cap-drilldown" data-bc-subplan-month="${deps.escapeHtml(
+                month,
+              )}" title="${drilldownLabel}" aria-label="${drilldownLabel}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg></button></span>`
+            : deps.formatNumber(item.shares);
           return `<tr class="${isTotalRow ? 'total-row-blue' : 'cap-data-row'}">
         <td>${deps.escapeHtml(item.number ?? '')}</td>
         <td style="text-align:left;${isTotalRow ? ' font-weight:var(--font-bold);' : ''}">${deps.escapeHtml(item.description)}</td>
-        <td class="col-number"${isTotalRow ? ' style="font-weight:var(--font-bold);"' : ''}>${deps.formatNumber(item.shares)}</td>${renderCapitalizationDeltaCell(deltas.shares)}
+        <td class="col-number"${isTotalRow ? ' style="font-weight:var(--font-bold);"' : ''}>${sharesCell}</td>${renderCapitalizationDeltaCell(deltas.shares)}
         <td class="col-percent"${isTotalRow ? ' style="font-weight:var(--font-bold);"' : ''}>${percent}</td>${renderCapitalizationDeltaCell(deltas.percent)}
       </tr>`;
         })
@@ -217,6 +245,9 @@ export function createCaptablePage(deps: CaptablePageDeps, host: CaptablePageHos
       applyCapitalizationSourceState(data.capitalizationSource ?? null);
       capBody.querySelectorAll<HTMLElement>('.link-blue').forEach((link) => {
         link.addEventListener('click', () => void host.openLinkModal(link.dataset.link ?? ''));
+      });
+      capBody.querySelectorAll<HTMLButtonElement>('[data-bc-subplan-month]').forEach((button) => {
+        button.addEventListener('click', () => void openBcSubplanDetail(button.dataset.bcSubplanMonth ?? ''));
       });
       renderNotes(data.notes);
       host.localizeDom();
@@ -253,6 +284,89 @@ export function createCaptablePage(deps: CaptablePageDeps, host: CaptablePageHos
     if (currentValue && sourceFiles.some((file) => String(file.id) === currentValue)) {
       select.value = currentValue;
     }
+  }
+
+  /**
+   * Show the Omnibus rows that make up the "2025 BC Subplan shares transferred to Futu" line.
+   *
+   * The summary workbook only carries the aggregate; this reads the same month's merged EQ Control
+   * Book base through a dedicated endpoint that applies the workflow's口径, so the modal explains the
+   * number instead of re-deriving it differently.
+   */
+  async function openBcSubplanDetail(month: string): Promise<void> {
+    const english = deps.getLanguage() === 'en-US';
+    const modal = deps.el<HTMLElement>('linkDetailModal');
+    deps.el<HTMLElement>('linkModalTitle').textContent = `2025 BC Subplan shares transferred to Futu · ${month}`;
+    const content = deps.el<HTMLElement>('linkModalContent');
+    content.innerHTML = `<p class="cap-drilldown__note">${english ? 'Loading details…' : '正在加载明细…'}</p>`;
+    modal.classList.remove('hidden');
+    try {
+      const detail = await deps.api<BcSubplanTransferDetail>(`/api/months/${month}/bc-subplan-transfer`);
+      content.innerHTML = renderBcSubplanDetail(detail, english);
+    } catch (error) {
+      content.innerHTML = `<p class="cap-drilldown__note">${deps.escapeHtml(
+        error instanceof Error ? error.message : String(error),
+      )}</p>`;
+    }
+  }
+
+  function renderBcSubplanDetail(detail: BcSubplanTransferDetail, english: boolean): string {
+    const body = detail.rows
+      .map(
+        (row) => `<tr>
+          <td>${deps.escapeHtml(row.asOfDate ?? '-')}</td>
+          <td>${deps.escapeHtml(row.processDate ?? '-')}</td>
+          <td>${deps.escapeHtml(row.transType || '-')}</td>
+          <td class="col-number">${deps.formatNumber(row.sharesIssued)}</td>
+          <td class="col-number">${deps.formatNumber(row.issuedOutstanding)}</td>
+          <td style="text-align:left;">${deps.escapeHtml(row.comment || '-')}</td>
+        </tr>`,
+      )
+      .join('');
+    const emptyRow = `<tr><td colspan="6">${
+      english ? 'No Omnibus rows matched for this month' : '该月没有匹配的 Omnibus 转账行'
+    }</td></tr>`;
+    const duplicateNote =
+      detail.duplicateGroupCount > 0
+        ? english
+          ? `<p>${detail.duplicateGroupCount} transfer(s) were exported twice; each pair already counts as one.</p>`
+          : `<p>其中 ${detail.duplicateGroupCount} 组是同一笔重复导出，已按一笔计入。</p>`
+        : '';
+    const explanation = english
+      ? `<div class="cap-drilldown__note">
+        <p>Source: ${deps.escapeHtml(detail.source.logicalPath)} — this month's merged EQ Control Book ledger.</p>
+        <p>Calculation logic:</p>
+        <ol>
+          <li>Find the transfer rows whose Comment says Omnibus or Ominibus (the export uses both spellings).</li>
+          <li>Keep only rows dated on or before ${detail.month}; transfers from later months are left out.</li>
+          <li>If the same transfer shows up twice (same As of Date, Process Date, shares and running balance), count it once.</li>
+          <li>Add up Shares Issued on the remaining rows — that is the total under the table.</li>
+        </ol>
+        ${duplicateNote}
+      </div>`
+      : `<div class="cap-drilldown__note">
+        <p>来源：${deps.escapeHtml(detail.source.logicalPath)}（本月合并后的 EQ Control Book 台账）。</p>
+        <p>计算逻辑：</p>
+        <ol>
+          <li>在台账的备注列里，找出写着 Omnibus 或 Ominibus 的转账记录（导出里两种拼写都有）。</li>
+          <li>只保留 As of Date 不晚于 ${detail.month} 的记录，之后月份的转账不算进来。</li>
+          <li>同一笔转账如果被重复导出（As of Date、Process Date、股数、当时余额都相同），只算一次。</li>
+          <li>把剩下的记录按 Shares Issued 相加，就是表格下面的合计。</li>
+        </ol>
+        ${duplicateNote}
+      </div>`;
+    return `<div class="link-modal-table-wrapper"><table class="link-modal-table">
+        <thead><tr>
+          <th>As of Date</th><th>Process Date</th><th>Trans. Type</th>
+          <th>Shares Issued</th><th>Issued &amp; Outstanding</th><th>Comment</th>
+        </tr></thead>
+        <tbody>${body || emptyRow}</tbody>
+        <tfoot><tr class="link-modal-summary-row">
+          <td colspan="3">${english ? `Total (${detail.rows.length} rows)` : `合计（${detail.rows.length} 笔）`}</td>
+          <td>${deps.formatNumber(detail.total)}</td><td></td><td style="text-align:left;">—</td>
+        </tr></tfoot>
+      </table></div>
+      ${explanation}`;
   }
 
   function applyCapitalizationSourceState(source: SummaryCapitalizationSource | null) {

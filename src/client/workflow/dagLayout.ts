@@ -15,6 +15,18 @@ export const WORKFLOW_NODE_HEADER_BASE_HEIGHT = 64;
 export const WORKFLOW_SLOT_ROW_MIN_HEIGHT = 34;
 export const WORKFLOW_SLOT_LINE_HEIGHT = 13;
 export const WORKFLOW_SLOT_COLUMN_GAP = 6;
+
+/** Node card layout constants — kept in sync with the card CSS in css/style.css. */
+const WORKFLOW_CARD_FOLD_LIMIT = 2;
+const WORKFLOW_CARD_ROW_HEIGHT = 27;
+const WORKFLOW_CARD_SECTION_HEAD_HEIGHT = 16;
+const WORKFLOW_CARD_SECTION_GAP = 9;
+const WORKFLOW_CARD_IO_DIVIDER_HEIGHT = 11;
+const WORKFLOW_CARD_FOLD_BUTTON_HEIGHT = 18;
+const WORKFLOW_CARD_EMPTY_ROW_HEIGHT = 24;
+const WORKFLOW_CARD_PADDING_Y = 18;
+const WORKFLOW_CARD_HEAD_ICON = 28;
+const WORKFLOW_CARD_HEAD_PADDING = 20;
 export const WORKFLOW_CANVAS_PADDING = 48;
 export const WORKFLOW_LAYOUT_COLUMN_GAP = 120;
 export const WORKFLOW_LAYOUT_ROW_GAP = 56;
@@ -165,17 +177,52 @@ export function estimateWorkflowSlotHeight(row: WorkflowSlotRow): number {
   return Math.max(WORKFLOW_SLOT_ROW_MIN_HEIGHT, contentLines * WORKFLOW_SLOT_LINE_HEIGHT + 10);
 }
 
+/**
+ * Estimate a node card's rendered height for the DAG layout.
+ *
+ * The card stacks its lists vertically (inputs, outputs, params, control) and ellipsises long paths
+ * onto one row, so height is row-count based rather than text-line based. Lists fold after two rows
+ * — connected input slots never fold because their handles are edge endpoints — and this estimate has
+ * to mirror that exactly: estimating high spreads the auto layout out, estimating low makes
+ * neighbouring cards overlap.
+ */
 export function getWorkflowNodeHeight(task: WorkflowTask, operator?: WorkflowOperator | null): number {
-  const { inputs, outputs, rowCount } = getWorkflowNodeSlotRows(task, operator);
-  const taskNameHeight = estimateWorkflowTextLines(task.name, 24) * 16;
-  const metaHeight = estimateWorkflowTextLines(task.id, 42) * 12;
-  const slotHeight = Array.from({ length: rowCount }).reduce<number>((sum, _, index) => {
-    const inputHeight = inputs[index] ? estimateWorkflowSlotHeight(inputs[index]) : WORKFLOW_SLOT_ROW_MIN_HEIGHT;
-    const outputHeight = outputs[index] ? estimateWorkflowSlotHeight(outputs[index]) : WORKFLOW_SLOT_ROW_MIN_HEIGHT;
-    return sum + Math.max(inputHeight, outputHeight);
-  }, 0);
-  const slotGaps = Math.max(0, rowCount - 1) * WORKFLOW_SLOT_COLUMN_GAP;
-  return WORKFLOW_NODE_HEADER_BASE_HEIGHT + taskNameHeight + metaHeight + slotHeight + slotGaps;
+  const inputSlots = getTaskInputSlots(task, operator);
+  const outputSlots = getTaskOutputSlots(task, operator);
+  const paramInputs = collectWorkflowTaskParamInputUsages(task);
+  const controlDependencies = getWorkflowControlDependencies(task);
+
+  const connectedInputs = inputSlots.filter((slot) => Boolean(task.inputs?.[slot]?.from)).length;
+  const unconnectedInputs = inputSlots.length - connectedInputs;
+  const visibleUnconnected = Math.min(unconnectedInputs, WORKFLOW_CARD_FOLD_LIMIT);
+  const visibleInputs = connectedInputs + visibleUnconnected;
+  const hiddenInputs = unconnectedInputs - visibleUnconnected;
+  const visibleParams = Math.min(paramInputs.length, WORKFLOW_CARD_FOLD_LIMIT);
+  const hiddenParams = paramInputs.length - visibleParams;
+
+  const nameLines = estimateWorkflowTextLines(task.name, 26);
+  // Second header line is the operator badge now (the task id was removed from the card).
+  const headHeight = WORKFLOW_CARD_HEAD_PADDING + Math.max(WORKFLOW_CARD_HEAD_ICON, nameLines * 16 + 23);
+
+  let bodyHeight = WORKFLOW_CARD_SECTION_HEAD_HEIGHT + visibleInputs * WORKFLOW_CARD_ROW_HEIGHT;
+  if (hiddenInputs > 0) bodyHeight += WORKFLOW_CARD_FOLD_BUTTON_HEIGHT;
+  bodyHeight += WORKFLOW_CARD_IO_DIVIDER_HEIGHT;
+  bodyHeight += WORKFLOW_CARD_SECTION_HEAD_HEIGHT + outputSlots.length * WORKFLOW_CARD_ROW_HEIGHT;
+  if (!visibleInputs && !outputSlots.length) bodyHeight += WORKFLOW_CARD_EMPTY_ROW_HEIGHT;
+
+  if (paramInputs.length) {
+    bodyHeight +=
+      WORKFLOW_CARD_SECTION_GAP + WORKFLOW_CARD_SECTION_HEAD_HEIGHT + visibleParams * WORKFLOW_CARD_ROW_HEIGHT;
+    if (hiddenParams > 0) bodyHeight += WORKFLOW_CARD_FOLD_BUTTON_HEIGHT;
+  }
+  if (controlDependencies.length) {
+    bodyHeight +=
+      WORKFLOW_CARD_SECTION_GAP +
+      WORKFLOW_CARD_SECTION_HEAD_HEIGHT +
+      controlDependencies.length * WORKFLOW_CARD_ROW_HEIGHT;
+  }
+
+  return Math.max(120, Math.round(headHeight + WORKFLOW_CARD_PADDING_Y + bodyHeight));
 }
 
 /** Canvas extent, so the scrollable surface always covers every node plus padding. */

@@ -6,6 +6,8 @@ import {
   summaryCapitalizationToWorkbookBuffer,
 } from '../summary/capitalizationWorkbook.js';
 import { fileStorage } from '../storage.js';
+import { extractSheetRangeAsDataFrame } from '../excel.js';
+import { collectBcSubplanTransfer } from '../captable/bcSubplanTransfer.js';
 import { parseJson } from '../utils/json.js';
 import {
   buildCapitalizationSource,
@@ -115,6 +117,54 @@ export function registerMonthRoutes(app: FastifyInstance, ctx: RouteContext) {
       [MONTHLY_WORKFLOW_CODE],
     );
     return { months: rows };
+  });
+
+  /**
+   * Drill-down for the Capitalization Summary's "2025 BC Subplan shares transferred to Futu" line.
+   *
+   * The monthly workflow derives that number from the EQ Control Book's Comment column, but only the
+   * aggregate reaches the summary workbook. This endpoint re-reads the month's merged EQ Control Book
+   * base with exactly the same口径 (Comment match, As-of month truncation, economic-fingerprint
+   * de-duplication) so the modal shows the rows the number was built from, not a second guess at it.
+   */
+  app.get('/api/months/:month/bc-subplan-transfer', async (request, reply) => {
+    const { month } = request.params as { month: string };
+    if (!/^\d{4}-\d{2}$/.test(month)) {
+      return reply.code(400).send({ error: 'month must be in YYYY-MM form' });
+    }
+    const logicalPath = `control_book/EQ_Control_Book_Base_${month.replace('-', '_')}.xlsx`;
+    const file = await db.queryOne<Record<string, unknown>>(
+      'select id, logical_path, file_path, original_name from product_files where logical_path = $1 order by id desc limit 1',
+      [logicalPath],
+    );
+    if (!file) {
+      return reply
+        .code(404)
+        .send({ error: `该月还没有 EQ Control Book 累积文件（${logicalPath}），请先完成一次月度更新` });
+    }
+
+    const buffer = await fileStorage.read(String(file.file_path));
+    let frame;
+    try {
+      frame = extractSheetRangeAsDataFrame(buffer, 'EQ Control Book', {
+        range: 'A9:L',
+        headerRow: 9,
+        dropTrailingEmptyRows: true,
+      });
+    } catch (error) {
+      return reply.code(422).send({
+        error: `无法解析 EQ Control Book 累积文件：${error instanceof Error ? error.message : String(error)}`,
+      });
+    }
+
+    const result = collectBcSubplanTransfer(frame.rows, month);
+    return {
+      month,
+      total: result.total,
+      rows: result.rows,
+      duplicateGroupCount: result.duplicateGroupCount,
+      source: { fileId: file.id, logicalPath: file.logical_path },
+    };
   });
 
   app.get('/api/months/:month/summary', async (request, reply) => {

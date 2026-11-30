@@ -2348,17 +2348,19 @@ a.product-card:focus-visible {
 .workflow-node {
   position: absolute;
   width: 300px;
-  border: 1px solid var(--border-strong);
-  background: var(--surface-panel-bg);
-  border-radius: 10px;
-  padding: 10px 12px;
+  border: 1px solid #e0e2e6;
+  background: #ffffff;
+  border-radius: 16px;
+  padding: 0;
   text-align: left;
-  box-shadow: var(--shadow-sm);
+  box-shadow:
+    rgba(15, 48, 106, 0.05) 0 0 20px,
+    rgba(0, 0, 0, 0.06) 0 1px 2px;
   cursor: pointer;
   transition: all var(--transition-fast);
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 0;
   user-select: none;
   overflow: visible;
 }
@@ -2553,6 +2555,254 @@ a.product-card:focus-visible {
 .workflow-node__slot--empty {
   color: var(--text-tertiary);
 }
+
+/* Cards no longer have a fixed height; long runtime paths wrap and the card grows instead of
+   spilling outside its border. Lists longer than two rows collapse behind a "+N" button. */
+.workflow-node__collapsed {
+  display: contents;
+}
+
+.workflow-node__collapsed[hidden] {
+  display: none;
+}
+
+.workflow-node__more {
+  align-self: flex-start;
+  border: 0;
+  background: transparent;
+  padding: 1px 0;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--primary-600);
+  cursor: pointer;
+}
+
+.workflow-node__more:hover {
+  text-decoration: underline;
+}
+
+/* Workflow node card — OpenDesign `airtable` contract: white surface, navy text, Airtable blue,
+   16px radius and blue-tinted ambient shadow. Row families carry the colour coding:
+   inputs blue, outputs green, params violet, control amber. */
+.workflow-node__head {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 12px 9px;
+  border-bottom: 1px solid #eef1f5;
+}
+
+.workflow-node__icon {
+  width: 28px;
+  height: 28px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  background: #edf4ff;
+  color: #1b61c9;
+}
+
+.workflow-node__icon svg {
+  width: 16px;
+  height: 16px;
+}
+
+.workflow-node__icon[data-tone='output'] {
+  background: #ecf9ef;
+  color: #006400;
+}
+
+.workflow-node__icon[data-tone='validation'] {
+  background: #fff6e8;
+  color: #b45309;
+}
+
+.workflow-node__icon[data-tone='transform'] {
+  background: #f3f0ff;
+  color: #5b3fc4;
+}
+
+.workflow-node__heading {
+  flex: 1;
+  min-width: 0;
+}
+
+.workflow-node__meta-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  margin-top: 3px;
+}
+
+.workflow-node__meta-line .workflow-node__category {
+  flex: none;
+}
+
+
+.workflow-node__body {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 8px 10px 10px;
+}
+
+.workflow-node__io {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.workflow-node__io-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 0 2px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.28px;
+  text-transform: uppercase;
+}
+
+.workflow-node__io-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.workflow-node__io-title svg {
+  width: 11px;
+  height: 11px;
+}
+
+.workflow-node__io-title--in {
+  color: #1b61c9;
+}
+
+.workflow-node__io-title--out {
+  color: #006400;
+}
+
+.workflow-node__count {
+  flex: none;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: #f1f4f8;
+  color: rgba(4, 14, 32, 0.62);
+  font-size: 10px;
+  line-height: 16px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+.workflow-node__io-divider {
+  height: 1px;
+  margin: 5px 2px;
+  background: #eef1f5;
+}
+
+.workflow-node__group {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.workflow-node__group-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 0 2px;
+  color: rgba(4, 14, 32, 0.55);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.28px;
+  text-transform: uppercase;
+}
+
+.workflow-node__group-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.workflow-node__group-title svg {
+  width: 11px;
+  height: 11px;
+}
+
+.workflow-node__row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 24px;
+  padding: 3px 7px;
+  border-radius: 6px;
+  font-size: 11px;
+}
+
+.workflow-node__row--in {
+  background: #edf4ff;
+}
+
+.workflow-node__row--in .workflow-node__row-name {
+  color: #1b61c9;
+}
+
+.workflow-node__row--out {
+  background: #ecf9ef;
+  justify-content: flex-end;
+}
+
+.workflow-node__row--out .workflow-node__row-name {
+  color: #006400;
+}
+
+.workflow-node__row--param {
+  background: #f4f1ff;
+}
+
+.workflow-node__row--param .workflow-node__row-name {
+  color: #5b3fc4;
+}
+
+.workflow-node__row--control {
+  background: #fff6e8;
+}
+
+.workflow-node__row--control .workflow-node__row-name {
+  color: #9a5b00;
+}
+
+.workflow-node__row--empty {
+  background: #f8fafc;
+  color: rgba(4, 14, 32, 0.5);
+  font-style: italic;
+}
+
+.workflow-node__row-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+  color: #181d26;
+  letter-spacing: 0.1px;
+}
+
+.workflow-node__row-value {
+  margin-left: auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: rgba(4, 14, 32, 0.62);
+  font-size: 10px;
+}
+
 
 .workflow-node__slot-name {
   font-weight: 600;
@@ -5780,6 +6030,63 @@ a.product-card:focus-visible {
 
 .link-blue:hover {
   color: var(--primary-700);
+}
+
+/* CapTable drill-down: the "2025 BC Subplan shares transferred to Futu" number keeps its normal
+   style and gains a magnifier that opens the Omnibus rows it was summed from. Kept out of .link-blue
+   so the generic link handler does not also fire. */
+.cap-drilldown-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  justify-content: center;
+}
+
+.cap-drilldown {
+  appearance: none;
+  border: 0;
+  background: #e8f0fe;
+  padding: 3px;
+  line-height: 0;
+  border-radius: 5px;
+  color: var(--primary-600);
+  cursor: pointer;
+  transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+.cap-drilldown:hover {
+  color: var(--primary-700);
+  background: #d6e4ff;
+}
+
+.cap-drilldown svg {
+  width: 18px;
+  height: 18px;
+}
+
+.cap-drilldown__note {
+  margin: 12px 2px 0;
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+  line-height: 1.7;
+}
+
+.cap-drilldown__note p {
+  margin: 0 0 8px;
+}
+
+.cap-drilldown__note ol {
+  margin: 0 0 8px;
+  padding-left: 20px;
+}
+
+.cap-drilldown__note li {
+  margin: 4px 0;
+}
+
+.cap-drilldown__note p:last-child,
+.cap-drilldown__note ol:last-child {
+  margin-bottom: 0;
 }
 
 /* Formula text styling */

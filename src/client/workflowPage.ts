@@ -86,6 +86,30 @@ type WorkflowPageDeps = {
   getLanguage?: () => AppLanguage;
 };
 
+/**
+ * Section glyphs for the workflow node cards. The card follows the OpenDesign `airtable` contract
+ * (white canvas, navy text, Airtable blue, 16px card radius) with colour-coded row families:
+ * inputs blue, outputs green, params violet, control amber.
+ */
+const WORKFLOW_NODE_ICON_INPUT =
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 4v12"></path><path d="m7 11 5 5 5-5"></path></svg>';
+const WORKFLOW_NODE_ICON_OUTPUT =
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 20V8"></path><path d="m7 13 5-5 5 5"></path></svg>';
+const WORKFLOW_NODE_ICON_PARAMS =
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 6h10"></path><path d="M18 6h2"></path><circle cx="16" cy="6" r="2"></circle><path d="M4 12h4"></path><path d="M12 12h8"></path><circle cx="10" cy="12" r="2"></circle><path d="M4 18h12"></path><path d="M20 18h0"></path><circle cx="18" cy="18" r="2"></circle></svg>';
+const WORKFLOW_NODE_ICON_CONTROL =
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M13 2 4 14h6l-1 8 9-12h-6z"></path></svg>';
+
+function workflowNodeOperatorIcon(code: string): string {
+  if (code === 'output') {
+    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3v12"></path><path d="m7 10 5 5 5-5"></path><path d="M5 21h14"></path></svg>';
+  }
+  if (code === 'validation') {
+    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m5 13 4 4L19 7"></path></svg>';
+  }
+  return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 19V5"></path><path d="M4 19h16"></path><path d="m7 15 4-5 3 3 4-6"></path></svg>';
+}
+
 export function createWorkflowPage({
   el,
   api,
@@ -195,7 +219,6 @@ export function createWorkflowPage({
     getWorkflowControlDependencies,
     getWorkflowExecutionOrder,
     getWorkflowNodeBadge,
-    getWorkflowNodeHeight,
     getEdgePath,
     applyAutoLayoutToWorkflow,
   } = dagLayout;
@@ -1083,6 +1106,11 @@ export function createWorkflowPage({
           if (!sourceHandle || !targetHandle) return null;
           const sourceRect = sourceHandle.getBoundingClientRect();
           const targetRect = targetHandle.getBoundingClientRect();
+          // A handle inside a collapsed section is display:none; mearing it yields 0x0 and drawing from
+          // it would point the edge at the canvas origin (the "flying lines" across the whole canvas).
+          if (sourceHandle.closest('.workflow-node__collapsed') || targetHandle.closest('.workflow-node__collapsed')) {
+            return null;
+          }
           const startX = (sourceRect.left + sourceRect.width / 2 - canvasRect.left) / workflowCanvasZoom;
           const startY = (sourceRect.top + sourceRect.height / 2 - canvasRect.top) / workflowCanvasZoom;
           const endX = (targetRect.left + targetRect.width / 2 - canvasRect.left) / workflowCanvasZoom;
@@ -1314,90 +1342,140 @@ export function createWorkflowPage({
               const outputSlots = getTaskOutputSlots(task, operator);
               const { paramInputs } = getTaskParameterInputUsages(task);
               const renderedInputRows = inputSlots.length + paramInputs.length;
-              const slotRows = Math.max(renderedInputRows, outputSlots.length, 1);
+              // Long runtime paths (runtimeParameters.fileRefs.*) used to overflow the fixed-height
+              // cards. Show two rows per list and expand the rest in place on demand.
+              const collapsedRowLimit = 2;
+              // Connected input slots must stay rendered: their handles are the edge endpoints, and a
+              // hidden handle measures 0x0, which draws its edge to the canvas origin. Only
+              // unconnected slots (pure labels, no edge) are collapsed.
+              const connectedInputSlots = new Set(inputSlots.filter((slot) => Boolean(task.inputs?.[slot]?.from)));
+              const unconnectedInputSlots = inputSlots.filter((slot) => !connectedInputSlots.has(slot));
+              const visibleUnconnectedSlots = new Set(unconnectedInputSlots.slice(0, collapsedRowLimit));
+              const visibleInputSlots = inputSlots.filter(
+                (slot) => connectedInputSlots.has(slot) || visibleUnconnectedSlots.has(slot),
+              );
+              const hiddenInputSlots = unconnectedInputSlots.filter((slot) => !visibleUnconnectedSlots.has(slot));
+              const visibleParamInputs = paramInputs.slice(0, collapsedRowLimit);
+              const hiddenParamInputs = paramInputs.slice(collapsedRowLimit);
+              const renderInputSlot = (slot: string) => {
+                const binding = task.inputs?.[slot];
+                const value = binding?.from
+                  ? `${binding.from}.${binding.slot}`
+                  : lang() === 'en-US'
+                    ? 'Not connected'
+                    : '未连接';
+                return `
+                            <div class="workflow-node__row workflow-node__row--in">
+                              <button
+                                type="button"
+                                class="workflow-handle workflow-handle--target"
+                                data-handle-role="target"
+                                data-task-id="${escapeHtml(task.id)}"
+                                data-slot="${escapeHtml(slot)}"
+                                title="${escapeHtml(binding?.from ? `${slot} <- ${binding.from}.${binding.slot}` : `Connect ${slot}`)}"
+                              ></button>
+                              <span class="workflow-node__row-name" title="${escapeHtml(slot)}">${escapeHtml(slot)}</span>
+                              <span class="workflow-node__row-value" title="${escapeHtml(value)}">${escapeHtml(value)}</span>
+                            </div>`;
+              };
+              const renderOutputSlot = (slot: string) => `
+                            <div class="workflow-node__row workflow-node__row--out">
+                              <span class="workflow-node__row-name" title="${escapeHtml(slot)}">${escapeHtml(slot)}</span>
+                              <button
+                                type="button"
+                                class="workflow-handle workflow-handle--source ${isWorkflowHandleSelected(task.id, slot) ? 'is-selected' : ''}"
+                                data-handle-role="source"
+                                data-task-id="${escapeHtml(task.id)}"
+                                data-slot="${escapeHtml(slot)}"
+                                title="${escapeHtml(`Connect from ${task.name}.${slot}`)}"
+                              ></button>
+                            </div>`;
+              const renderParamInput = (usage: (typeof paramInputs)[number]) => {
+                const value = usage.kind === 'runtime' ? usage.runtimePath : getWorkflowFileLabel(usage.fileId);
+                return `
+                              <div class="workflow-node__row workflow-node__row--param">
+                                <span class="workflow-node__row-name" title="${escapeHtml(usage.paramPath)}">${escapeHtml(usage.paramPath)}</span>
+                                <span class="workflow-node__row-value" title="${escapeHtml(value)}">${escapeHtml(value)}</span>
+                              </div>`;
+              };
               const runState = getWorkflowRunTaskState(task.id);
               const controlDependencyCount = getWorkflowControlDependencies(task).length;
-              const metaParts = [
-                renderedInputRows ? `${renderedInputRows} inputs` : '',
-                `${controlDependencyCount} deps`,
-              ].filter(Boolean);
               return `
               <div
                 class="workflow-node ${task.id === activeWorkflowTaskId ? 'is-active' : ''} ${runState ? `workflow-node--${runState}` : ''}"
                 data-task-id="${escapeHtml(task.id)}"
-                style="left:${task.x}px;top:${task.y}px;height:${getWorkflowNodeHeight(task, operator)}px;"
+                style="left:${task.x}px;top:${task.y}px;"
                 tabindex="0"
                 role="button"
                 aria-label="${escapeHtml(task.name)}"
               >
-                <div class="workflow-node__title">
-                  <div class="workflow-node__id">${escapeHtml(task.name)}</div>
-                  <span class="workflow-node__category workflow-node__category--${escapeHtml(operatorBadge.code)}" title="${escapeHtml(operatorBadge.title)}">${escapeHtml(operatorBadge.label)}</span>
+                <div class="workflow-node__head">
+                  <span class="workflow-node__icon" data-tone="${escapeHtml(operatorBadge.code)}" aria-hidden="true">${workflowNodeOperatorIcon(operatorBadge.code)}</span>
+                  <div class="workflow-node__heading">
+                    <div class="workflow-node__id">${escapeHtml(task.name)}</div>
+                    <div class="workflow-node__meta-line">
+                      <span class="workflow-node__category workflow-node__category--${escapeHtml(operatorBadge.code)}" title="${escapeHtml(operatorBadge.title)}">${escapeHtml(operatorBadge.label)}</span>
+                    </div>
+                  </div>
                 </div>
-                <div class="workflow-node__meta">${escapeHtml(task.id)} · ${escapeHtml(metaParts.join(' · '))}</div>
-                <div class="workflow-node__slots" style="--workflow-slot-count:${slotRows};">
-                  <div class="workflow-node__slot-column workflow-node__slot-column--inputs">
+                <div class="workflow-node__body">
+                  <div class="workflow-node__io">
+                    <div class="workflow-node__io-head">
+                      <span class="workflow-node__io-title workflow-node__io-title--in">${WORKFLOW_NODE_ICON_INPUT}${lang() === 'en-US' ? 'Inputs' : '输入'}</span>
+                      <span class="workflow-node__count">${inputSlots.length}</span>
+                    </div>
+                    ${visibleInputSlots.map(renderInputSlot).join('')}
                     ${
-                      inputSlots.length
-                        ? inputSlots
-                            .map((slot) => {
-                              const binding = task.inputs?.[slot];
-                              return `
-                            <button
-                              type="button"
-                              class="workflow-handle workflow-handle--target"
-                              data-handle-role="target"
-                              data-task-id="${escapeHtml(task.id)}"
-                              data-slot="${escapeHtml(slot)}"
-                              title="${escapeHtml(binding?.from ? `${slot} <- ${binding.from}.${binding.slot}` : `Connect ${slot}`)}"
-                            ></button>
-                            <div class="workflow-node__slot workflow-node__slot--input">
-                              <span class="workflow-node__slot-name">${escapeHtml(slot)}</span>
-                              <span class="workflow-node__slot-binding">${escapeHtml(binding?.from ? `${binding.from}.${binding.slot}` : 'Not connected')}</span>
-                            </div>`;
-                            })
-                            .join('')
+                      hiddenInputSlots.length
+                        ? `<div class="workflow-node__collapsed" data-workflow-hidden-list="${escapeHtml(task.id)}:inputs" hidden>${hiddenInputSlots.map(renderInputSlot).join('')}</div>
+                        <button type="button" class="workflow-node__more" data-workflow-expand="${escapeHtml(task.id)}:inputs" data-workflow-expand-label="+${hiddenInputSlots.length} ${lang() === 'en-US' ? 'more' : '项'}">+${hiddenInputSlots.length} ${lang() === 'en-US' ? 'more' : '项'}</button>`
                         : ''
                     }
+                    <div class="workflow-node__io-divider"></div>
+                    <div class="workflow-node__io-head">
+                      <span class="workflow-node__io-title workflow-node__io-title--out">${WORKFLOW_NODE_ICON_OUTPUT}${lang() === 'en-US' ? 'Outputs' : '输出'}</span>
+                      <span class="workflow-node__count">${outputSlots.length}</span>
+                    </div>
+                    ${outputSlots.map(renderOutputSlot).join('')}
                     ${
-                      paramInputs.length
-                        ? paramInputs
-                            .map(
-                              (usage) => `
-                              <div class="workflow-node__slot workflow-node__slot--parameter">
-                                <span class="workflow-node__slot-name">${escapeHtml(usage.paramPath)}</span>
-                                <span class="workflow-node__slot-binding">${escapeHtml(
-                                  usage.kind === 'runtime' ? usage.runtimePath : getWorkflowFileLabel(usage.fileId),
-                                )}</span>
-                              </div>`,
-                            )
-                            .join('')
-                        : ''
-                    }
-                    ${
-                      !inputSlots.length && !paramInputs.length
-                        ? '<div class="workflow-node__slot workflow-node__slot--empty">暂无输入</div>'
+                      !renderedInputRows && !outputSlots.length
+                        ? `<div class="workflow-node__row workflow-node__row--empty">${lang() === 'en-US' ? 'No inputs or outputs' : '暂无输入/输出'}</div>`
                         : ''
                     }
                   </div>
-                  <div class="workflow-node__slot-column workflow-node__slot-column--outputs">
-                    ${outputSlots
+                  ${
+                    paramInputs.length
+                      ? `<div class="workflow-node__group">
+                    <div class="workflow-node__group-head">
+                      <span class="workflow-node__group-title">${WORKFLOW_NODE_ICON_PARAMS}${lang() === 'en-US' ? 'Params' : '参数'}</span>
+                      <span class="workflow-node__count">${visibleParamInputs.length}/${paramInputs.length}</span>
+                    </div>
+                    ${visibleParamInputs.map(renderParamInput).join('')}
+                    ${
+                      hiddenParamInputs.length
+                        ? `<div class="workflow-node__collapsed" data-workflow-hidden-list="${escapeHtml(task.id)}:params" hidden>${hiddenParamInputs.map(renderParamInput).join('')}</div>
+                        <button type="button" class="workflow-node__more" data-workflow-expand="${escapeHtml(task.id)}:params" data-workflow-expand-label="+${hiddenParamInputs.length} ${lang() === 'en-US' ? 'more' : '项'}">+${hiddenParamInputs.length} ${lang() === 'en-US' ? 'more' : '项'}</button>`
+                        : ''
+                    }
+                  </div>`
+                      : ''
+                  }
+                  ${
+                    controlDependencyCount
+                      ? `<div class="workflow-node__group">
+                    <div class="workflow-node__group-head">
+                      <span class="workflow-node__group-title">${WORKFLOW_NODE_ICON_CONTROL}${lang() === 'en-US' ? 'Control' : '流程控制'}</span>
+                      <span class="workflow-node__count">${controlDependencyCount}</span>
+                    </div>
+                    ${getWorkflowControlDependencies(task)
                       .map(
-                        (slot) => `
-                        <div class="workflow-node__slot workflow-node__slot--output">
-                          <span class="workflow-node__slot-name">${escapeHtml(slot)}</span>
-                        </div>
-                        <button
-                          type="button"
-                          class="workflow-handle workflow-handle--source ${isWorkflowHandleSelected(task.id, slot) ? 'is-selected' : ''}"
-                          data-handle-role="source"
-                          data-task-id="${escapeHtml(task.id)}"
-                          data-slot="${escapeHtml(slot)}"
-                          title="${escapeHtml(`Connect from ${task.name}.${slot}`)}"
-                        ></button>`,
+                        (dependencyId) =>
+                          `<div class="workflow-node__row workflow-node__row--control"><span class="workflow-node__row-name" title="${escapeHtml(dependencyId)}">${escapeHtml(dependencyId)}</span></div>`,
                       )
                       .join('')}
-                  </div>
+                  </div>`
+                      : ''
+                  }
                 </div>
               </div>`;
             })
@@ -1408,6 +1486,25 @@ export function createWorkflowPage({
 
     renderWorkflowEdges(workflow, operatorsByTaskId, dag);
     renderWorkflowRunPanel();
+
+    // Expanded lists are purely presentational: the card grows in place and the edges are re-measured
+    // from the new geometry, so the DAG layout itself does not move.
+    dag.querySelectorAll<HTMLButtonElement>('[data-workflow-expand]').forEach((button) => {
+      button.addEventListener('click', (event) => {
+        event.stopPropagation();
+        const key = button.dataset.workflowExpand ?? '';
+        const list = dag.querySelector<HTMLElement>(`[data-workflow-hidden-list="${cssEscape(key)}"]`);
+        if (!list) return;
+        const willExpand = list.hidden;
+        list.hidden = !willExpand;
+        button.textContent = willExpand
+          ? lang() === 'en-US'
+            ? 'Collapse'
+            : '收起'
+          : (button.dataset.workflowExpandLabel ?? '');
+        renderWorkflowEdges(workflow, operatorsByTaskId, dag);
+      });
+    });
 
     dag.querySelectorAll<HTMLElement>('.workflow-node[data-task-id]').forEach((node) => {
       node.addEventListener('pointerdown', (event) => {
