@@ -314,10 +314,22 @@ test('a file an artifact still points at is refused, not deleted', dbTest, async
     // A practice folder is the delete path; this file is one the record pages read, so deleting it
     // would blank a page that looked fine the day before.
     const id = await insertRow(db, `2026-09-repro/referenced_${FIXTURE_TAG}.xlsx`);
+    // A fresh CI database has workflow definitions but no runs. Create our own run rather than
+    // depending on whichever historical run happens to be first.
+    const definition = await db.queryOne<{ id: number }>(
+      `insert into workflow_definitions (code, name, status, version, tasks_json, runtime_params_schema_json, runtime_params_defaults_json)
+       values ($1, $1, 'active', 1, '[]'::jsonb, '{}'::jsonb, '{}'::jsonb) returning id`,
+      [`${FIXTURE_TAG}-artifact-run`],
+    );
+    const run = await db.queryOne<{ id: number }>(
+      `insert into workflow_runs (workflow_id, workflow_code, workflow_name, status)
+       values ($1, $2, $2, 'completed') returning id`,
+      [definition?.id, `${FIXTURE_TAG}-artifact-run`],
+    );
     await db.execute(
       `insert into workflow_run_artifacts (run_id, task_id, artifact_type, name, metadata_json, file_id)
-       select id, 'persist_grant_record_futu_file', 'file', $1, '{}'::jsonb, $2 from workflow_runs order by id limit 1`,
-      [`${FIXTURE_TAG}-artifact`, id],
+       values ($1, 'persist_grant_record_futu_file', 'file', $2, '{}'::jsonb, $3)`,
+      [run?.id, `${FIXTURE_TAG}-artifact`, id],
     );
 
     const summary = await migrateProductPaths(db, { log: () => {} });
@@ -327,6 +339,7 @@ test('a file an artifact still points at is refused, not deleted', dbTest, async
     assert.ok(row, 'the referenced file survives');
   } finally {
     await db.execute('delete from workflow_run_artifacts where name = $1', [`${FIXTURE_TAG}-artifact`]);
+    await db.execute('delete from workflow_definitions where code = $1', [`${FIXTURE_TAG}-artifact-run`]);
     await cleanup(db);
     await db.close();
   }
