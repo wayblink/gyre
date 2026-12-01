@@ -17,6 +17,8 @@ import type {
   WorkflowRunRecord,
 } from '../shared/types.js';
 import { isWorkflowRunTerminalStatus } from '../shared/workflowRunStatus.js';
+import { ledgerFolder, monthInputFolder as sharedMonthInputFolder } from '../shared/productPaths.js';
+import { MONTHLY_INHERITED_BASE_FOLDERS, type MonthlyInheritedBaseSource } from '../shared/monthlySourcePaths.js';
 import type { ConfirmActionFn, NotifyFn } from './uiFeedback.js';
 import { createWorkflowRunClient } from './workflow/runClient.js';
 import type { AppLanguage } from './i18n.js';
@@ -64,7 +66,13 @@ type DisplayFile = { id: number | null; originalName: string; displayName?: stri
 const sourceFileNameMatchers: Record<string, string[]> = {
   base_control_book: ['eq control book'],
   base_futu_exercises: ['futu exercises'],
-  base_cancel_restore_report: ['cancel_restore', 'cancel restore', '取消与恢复'],
+  base_cancel_restore_report: ['cancel restore', '取消与恢复'],
+  base_series_b: ['seriesb control book base'],
+  sold_shares_base: ['futu sold shares base'],
+  grant_record_futu_base: ['futu grants base'],
+  grant_record_shareworks_base: ['shareworks grants base'],
+  exercise_record_futu_base: ['futu exercises base'],
+  exercise_record_shareworks_base: ['shareworks exec base'],
   // "Control_Books" alone matches every export name variant (Control_Books_10 月 Common,
   // Control_Books_10.11.2026_14.15, Control_Books_Detail_Data...); the EQ base is "eq control book".
   incremental_control_book: ['control books', 'detail data', '27591'],
@@ -72,40 +80,28 @@ const sourceFileNameMatchers: Record<string, string[]> = {
   options_os_detail_by_plan: ['options os detail by plan', 'options os detail'],
 };
 
-/**
- * Input sources whose files live in a dedicated folder rather than the current month's input folder.
- *
- * All three are *outputs* of a previous monthly run: the merge sub-workflows persist
- * `<folder>/<Base name>_<yyyy_MM>.xlsx` so the next month can chain off them, and
- * `injectPreviousMonthBase()` looks them up there. Scoping the picker to that folder stops an
- * operator from binding a raw monthly export where a merged base belongs.
- */
-const monthlySourceDedicatedFolders: Record<string, string> = {
-  base_control_book: 'control_book',
-  base_futu_exercises: 'futu_exercises',
-  base_cancel_restore_report: 'cancel_restore',
-};
+/** Inherited monthly inputs live in the same ledger folders the server reads. */
+const monthlySourceDedicatedFolders = Object.fromEntries(
+  Object.entries(MONTHLY_INHERITED_BASE_FOLDERS).map(([sourceKey, domain]) => [sourceKey, ledgerFolder(domain)]),
+) as Record<MonthlyInheritedBaseSource, string>;
 
-/**
- * Folders a source's inputs are looked up from.
- *
- * These three sources are *outputs* of a previous monthly run: the merge sub-workflows persist
- * `<folder>/<Base name>_<yyyy_MM>.xlsx` so the next month can chain off them, and
- * `injectPreviousMonthBase()` looks them up there. Scoping the picker to that one folder is what keeps
- * a raw monthly export from being bound where a merged base belongs.
- *
- * Deliberately a single root, with no `input/<folder>/` twin: an upload or move that targeted
- * `cancel_restore/` used to be normalised under `input/`, so that twin is where mis-filed copies
- * accumulate (a raw cancel/restore report registered at `input/cancel_restore/`, plus duplicate
- * Futu bases). Including it surfaced those in the picker.
- */
+function isInheritedBaseSource(sourceKey: string): sourceKey is MonthlyInheritedBaseSource {
+  return Object.prototype.hasOwnProperty.call(MONTHLY_INHERITED_BASE_FOLDERS, sourceKey);
+}
+
+/** The folder without its trailing slash, for display and for uploads (the picker keeps the slash). */
+export function monthlyRunSourceFolderLabel(folder: string): string {
+  return folder.replace(/\/+$/, '');
+}
+
 export function monthlyRunSourceFolders(sourceKey: string | null | undefined, month?: string | null): string[] {
-  const dedicated = sourceKey ? monthlySourceDedicatedFolders[sourceKey] : undefined;
+  const dedicated =
+    sourceKey && isInheritedBaseSource(sourceKey) ? monthlySourceDedicatedFolders[sourceKey] : undefined;
   if (dedicated) return [`${dedicated}/`];
   if (!month || !/^\d{4}-\d{2}$/.test(month)) return [];
   // Single convention: every monthly input lives under input/<month>. Files left in bare
-  // `<month>/` folders are migrated by tools/migrateMonthlyInputs.ts.
-  return [`input/${month}/`];
+  // `<month>/` folders are migrated by tools/migrateProductPaths.ts.
+  return [`${sharedMonthInputFolder(month)}/`];
 }
 
 export const sourcePurposeEnglish: Record<string, string> = {
@@ -254,7 +250,7 @@ function sourceDescription(source: MonthlyRunSourceDefinition, language: AppLang
  * and this constant together. A mismatch blocks the page and the run instead of silently rendering
  * inputs the workflow no longer reads.
  */
-export const MONTHLY_WORKFLOW_VERSION = 76;
+export const MONTHLY_WORKFLOW_VERSION = 77;
 
 /**
  * Compares the workflow definition version reported by the API against the version this page was
@@ -503,9 +499,8 @@ export function getMonthlyRunFileCandidatesForSource<
   currentFileKey?: string | null,
   month?: string | null,
 ): T[] {
-  // Control Book Summary (base_control_book), the Futu BCI Exercises base (base_futu_exercises) and
-  // the Cancel & Restore base (base_cancel_restore_report) reuse the prior month's dated base, kept
-  // under their dedicated folders. Every other source is scoped to the current month's input folder.
+  // Inherited bases are scoped to their ledger folder and exact filename family; raw monthly inputs
+  // are scoped to the current month's input folder.
   const folderPrefixes = monthlyRunSourceFolders(sourceKey, month);
   const scoped = folderPrefixes.length
     ? files.filter((file) => {
@@ -526,7 +521,8 @@ export function getMonthlyRunFileCandidatesForSource<
       })
     : scoped;
   // Fall back to the whole scoped folder when nothing matches by name, so the folder still limits choice.
-  const result = matchingFiles.length ? matchingFiles : scoped;
+  const result =
+    matchingFiles.length || (isInheritedBaseSource(sourceKey) && normalizedMatchers.length) ? matchingFiles : scoped;
   // Always keep the already-configured file, even if it now lives outside the scoped folder.
   if (currentBinding && !result.some((file) => isFileForBinding(file, currentBinding))) {
     const currentFile = files.find((file) => isFileForBinding(file, currentBinding));
@@ -695,7 +691,7 @@ function monthFolder(month: string): string {
 
 /** Folder every monthly input is uploaded to and looked up from: `input/<yyyy-MM>`. */
 function monthInputFolder(month: string): string {
-  return `input/${monthFolder(month)}`;
+  return sharedMonthInputFolder(monthFolder(month));
 }
 
 export function resolveMonthlyRunPreviewFileId(
@@ -935,7 +931,13 @@ export function createMonthlyRunPage({
       button.addEventListener('click', () => {
         const sourceKey = button.dataset.businessSourceUpload;
         if (!sourceKey) return;
-        void uploadSourceFileFor(sourceKey);
+        // Upload next to the files this source is allowed to read (the inherited bases live under
+        // ledger/<domain>/, everything else in the month's input folder).
+        const month = el<HTMLInputElement>('monthlyRunMonth').value;
+        void uploadSourceFileFor(
+          sourceKey,
+          monthlyRunSourceFolderLabel(monthlyRunSourceFolders(sourceKey, month)[0] ?? monthInputFolder(month)),
+        );
       });
     });
 
@@ -1406,6 +1408,12 @@ export function createMonthlyRunPage({
     list.innerHTML = modalSources
       .map((source) => {
         const binding = draftSources[source.sourceKey];
+        // The prefix must name the folder this source reads: an inherited base lives in
+        // ledger/<domain>/, not in the month's upload folder, and showing input/<month>/ there told
+        // the operator to look in a place the picker never lists.
+        const sourceFolder = monthlyRunSourceFolderLabel(
+          monthlyRunSourceFolders(source.sourceKey, month)[0] ?? monthInputFolder(month),
+        );
         const candidateFiles = getMonthlyRunFileCandidatesForSource(
           source.sourceKey,
           files,
@@ -1435,7 +1443,7 @@ export function createMonthlyRunPage({
               ${sourceFileNameBody(source, tt)}
             </div>
             <div class="monthly-run-source-card__controls">
-              <span class="monthly-run-source-card__upload-prefix" title="${escapeHtml(monthInputFolder(month))}">${escapeHtml(monthInputFolder(month))}/</span>
+              <span class="monthly-run-source-card__upload-prefix" title="${escapeHtml(sourceFolder)}">${escapeHtml(sourceFolder)}/</span>
               <select class="search-input monthly-run-source-card__select" data-source-select="${escapeHtml(source.sourceKey)}">
                 ${options}
               </select>
@@ -1495,14 +1503,18 @@ export function createMonthlyRunPage({
       button.addEventListener('click', () => {
         const sourceKey = button.dataset.sourceUpload;
         if (!sourceKey) return;
-        void uploadSourceFileFor(sourceKey);
+        const month = el<HTMLInputElement>('monthlyRunMonth').value;
+        void uploadSourceFileFor(
+          sourceKey,
+          monthlyRunSourceFolderLabel(monthlyRunSourceFolders(sourceKey, month)[0] ?? monthInputFolder(month)),
+        );
       });
     });
 
     bindSourceTemplateToggles(list);
   }
 
-  async function uploadSourceFileFor(sourceKey: string) {
+  async function uploadSourceFileFor(sourceKey: string, folder?: string) {
     const input = document.createElement('input');
     input.type = 'file';
     input.accept = '.xlsx,.xls,.csv';
@@ -1513,7 +1525,7 @@ export function createMonthlyRunPage({
         const form = new FormData();
         form.append('file', file);
         form.append('uploadedBy', `Monthly Run · ${sourceKey}`);
-        form.append('folderPrefix', monthInputFolder(el<HTMLInputElement>('monthlyRunMonth').value));
+        form.append('folderPrefix', folder ?? monthInputFolder(el<HTMLInputElement>('monthlyRunMonth').value));
         if (overwrite) form.append('conflictPolicy', 'overwrite');
         return uploadFormDataWithProgress<{ file: ProductFileRecord }>('/api/files/upload', form, {
           fileName: file.name,

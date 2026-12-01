@@ -90,8 +90,30 @@ else
 fi
 git log --oneline -1
 
-echo "=== [2/6] 重建并启动服务 ==="
-$DC -f "$COMPOSE_FILE" up -d --build "$SERVICE_NAME"
+echo "=== [2/6] 重建镜像，停服后先迁移并发布定义，再启动 ==="
+$DC -f "$COMPOSE_FILE" build "$SERVICE_NAME"
+$DC -f "$COMPOSE_FILE" stop "$SERVICE_NAME"
+# Compare after stopping so an admin edit cannot race the publish plan. Equal versions are owned by
+# the DB and must never be overwritten by seeds.
+PREPARE_ROWS="$($DC -f "$COMPOSE_FILE" run --rm --no-deps -T "$SERVICE_NAME" node -e "$COMPARE_JS")"
+docker rm -f gyre-deploy-prepare >/dev/null 2>&1 || true
+$DC -f "$COMPOSE_FILE" run --rm --no-deps -T --name gyre-deploy-prepare "$SERVICE_NAME" \
+  node dist/src/server/tools/migrateProductPaths.js
+# Publish only definitions that are actually behind, before the new server can serve a request.
+# Same-version DB edits and newer DB definitions remain untouched, matching the seed ownership rule.
+while IFS=$'\t' read -r code current latest; do
+  [ -z "$code" ] && continue
+  if [ "$current" -lt "$latest" ]; then
+    if [ "$DRY_RUN" = true ]; then
+      $DC -f "$COMPOSE_FILE" run --rm --no-deps -T "$SERVICE_NAME" node "$PUBLISH_SCRIPT" "$code" --dry-run
+    else
+      $DC -f "$COMPOSE_FILE" run --rm --no-deps -T "$SERVICE_NAME" node "$PUBLISH_SCRIPT" "$code"
+    fi
+  elif [ "$current" -gt "$latest" ]; then
+    echo "  ⚠ $code 数据库 v$current 高于种子 v$latest，保留数据库定义"
+  fi
+done <<< "$PREPARE_ROWS"
+$DC -f "$COMPOSE_FILE" up -d --no-build "$SERVICE_NAME"
 
 CID="$($DC -f "$COMPOSE_FILE" ps -q "$SERVICE_NAME")"
 if [ -z "$CID" ]; then
@@ -150,13 +172,13 @@ if [ "$PUBLISH_FAILED" -ne 0 ]; then
   exit 1
 fi
 
-echo "=== [5/6] 复核：所有种子定义都应对齐 ==="
+echo "=== [5/6] 复核：数据库定义不得落后于种子 ==="
 VERIFY_ROWS="$(docker exec "$CID" node -e "$COMPARE_JS")"
 MISMATCH=0
 while IFS=$'\t' read -r code current latest; do
   [ -z "$code" ] && continue
-  if [ "$current" -ne "$latest" ]; then
-    echo "  ✘ $code 数据库 v$current ≠ 种子 v$latest"
+  if [ "$current" -lt "$latest" ]; then
+    echo "  ✘ $code 数据库 v$current 落后于种子 v$latest"
     MISMATCH=1
   fi
 done <<< "$VERIFY_ROWS"
@@ -164,7 +186,7 @@ if [ "$MISMATCH" -ne 0 ]; then
   echo "✘ 仍有定义未对齐"
   exit 1
 fi
-echo "✔ 全部种子定义与数据库版本一致"
+echo "✔ 数据库定义均不落后于种子（同版本保留 DB 内容）"
 
 # 数据库里有、但镜像种子里已不存在的定义（历史残留）只提示，不自动删除
 EXTRA_JS='
@@ -191,6 +213,35 @@ const { Client } = require("pg");
 echo "--- 历史残留定义（仅提示） ---"
 docker exec "$CID" node -e "$EXTRA_JS" || true
 
-echo "=== [6/6] 服务状态 ==="
+echo "=== [6/6] 路径迁移与目录校验 ==="
+# 新镜像启动时会先执行 migrateProductPaths（见 Dockerfile CMD），再启动服务；这里只核对结果。
+docker exec "$CID" node -e "
+const { Client } = require('pg');
+(async () => {
+  const client = new Client({ connectionString: process.env.DATABASE_URL });
+  await client.connect();
+  const { rows } = await client.query(\"select split_part(logical_path,'/',1) root, count(*) from product_files group by 1 order by 2 desc\");
+  await client.end();
+  for (const row of rows) console.log('  ' + row.root + ': ' + row.count);
+})();
+"
+PATHS_STATE="$(docker exec "$CID" node -e "
+const { Client } = require('pg');
+(async () => {
+  const client = new Client({ connectionString: process.env.DATABASE_URL });
+  await client.connect();
+  const { rows } = await client.query(\"select count(*)::int c from product_files where logical_path is not null and split_part(logical_path,'/',1) not in ('input','ledger','output')\");
+  await client.end();
+  process.stdout.write(String(rows[0].c));
+})();
+")"
+if [ "$PATHS_STATE" != "0" ]; then
+  echo "✘ 仍有 ${PATHS_STATE} 个文件不在 input/ledger/output 下，迁移未完成，见容器启动日志"
+  docker logs --tail=60 "$CID" | grep -E '\\[paths\\]|moved|merged|deleted|conflict' || true
+  exit 1
+fi
+echo "✔ 全部文件都在 input / ledger / output 之下"
+
+echo "=== 服务状态 ==="
 docker inspect --format 'status={{.State.Status}} started={{.State.StartedAt}} image={{.Config.Image}}' "$CID"
 echo "✔ 部署完成"

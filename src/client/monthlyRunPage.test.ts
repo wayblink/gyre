@@ -17,6 +17,7 @@ import {
   isMonthlyRunHistoryDeletable,
   isRunExecuting,
   isRunPanelStaleForMonth,
+  monthlyRunSourceFolderLabel,
   monthlyRunSourceFolders,
   monthlyWorkflowVersionMismatch,
   parseMonthlyConstantValue,
@@ -140,7 +141,7 @@ test('Control Book Summary candidates come from the control_book folder, not the
       id: 1,
       originalName: 'EQ_Control_Book_Base_2026_01.xlsx',
       displayName: '',
-      logicalPath: 'control_book/EQ_Control_Book_Base_2026_01.xlsx',
+      logicalPath: 'ledger/control-book/EQ_Control_Book_Base_2026_01.xlsx',
     },
     { id: 2, originalName: 'EQ Control Book.xlsx', displayName: '', logicalPath: 'input/2026-02/EQ Control Book.xlsx' },
   ] as const;
@@ -163,13 +164,13 @@ test('Base Futu BCI Exercises candidates come from futu_exercises dated archives
       id: 11,
       originalName: 'Futu_Exercises_Base_2026_08.xlsx',
       displayName: '',
-      logicalPath: 'futu_exercises/Futu_Exercises_Base_2026_08.xlsx',
+      logicalPath: 'ledger/futu-exercises/Futu_Exercises_Base_2026_08.xlsx',
     },
     {
       id: 12,
       originalName: 'Futu_Exercises_Base_2026_09.xlsx',
       displayName: '',
-      logicalPath: 'futu_exercises/Futu_Exercises_Base_2026_09.xlsx',
+      logicalPath: 'ledger/futu-exercises/Futu_Exercises_Base_2026_09.xlsx',
     },
     {
       id: 13,
@@ -197,7 +198,7 @@ test('Cancel & Restore Summary candidates come from the cancel_restore folder, n
       id: 20,
       originalName: 'Gyre_Therapeutics_Cancel_Restore_Base_2026_06.xlsx',
       displayName: '',
-      logicalPath: 'cancel_restore/Gyre_Therapeutics_Cancel_Restore_Base_2026_06.xlsx',
+      logicalPath: 'ledger/cancel-restore/Gyre_Therapeutics_Cancel_Restore_Base_2026_06.xlsx',
     },
     {
       id: 21,
@@ -223,12 +224,103 @@ test('Cancel & Restore Summary candidates come from the cancel_restore folder, n
 });
 
 test('a base source keeps its dedicated folder regardless of the month being viewed', () => {
-  assert.deepEqual(monthlyRunSourceFolders('base_cancel_restore_report', '2026-01'), ['cancel_restore/']);
-  assert.deepEqual(monthlyRunSourceFolders('base_control_book', '2026-01'), ['control_book/']);
-  assert.deepEqual(monthlyRunSourceFolders('base_futu_exercises', '2026-01'), ['futu_exercises/']);
+  assert.deepEqual(monthlyRunSourceFolders('base_cancel_restore_report', '2026-01'), ['ledger/cancel-restore/']);
+  assert.deepEqual(monthlyRunSourceFolders('base_control_book', '2026-01'), ['ledger/control-book/']);
+  assert.deepEqual(monthlyRunSourceFolders('base_futu_exercises', '2026-01'), ['ledger/futu-exercises/']);
   // Non-base sources stay on the month folder, and an unparseable month leaves them unscoped.
   assert.deepEqual(monthlyRunSourceFolders('incremental_cancel_restore_report', '2026-06'), ['input/2026-06/']);
   assert.deepEqual(monthlyRunSourceFolders('incremental_control_book', 'not-a-month'), []);
+});
+
+test('every inherited base reads its ledger folder, and the label carries no double slash', () => {
+  const month = '2026-06';
+  // Sources that bind a previous month's merged base: the file only ever exists under ledger/<domain>/.
+  const expected: Array<[string, string]> = [
+    ['base_control_book', 'ledger/control-book'],
+    ['base_futu_exercises', 'ledger/futu-exercises'],
+    ['base_cancel_restore_report', 'ledger/cancel-restore'],
+    ['base_series_b', 'ledger/series-b'],
+    ['sold_shares_base', 'ledger/sold-shares'],
+    ['grant_record_futu_base', 'ledger/grant-record'],
+    ['grant_record_shareworks_base', 'ledger/grant-record'],
+    ['exercise_record_futu_base', 'ledger/exercise-record'],
+    ['exercise_record_shareworks_base', 'ledger/exercise-record'],
+  ];
+  for (const [sourceKey, folder] of expected) {
+    assert.equal(monthlyRunSourceFolderLabel(monthlyRunSourceFolders(sourceKey, month)[0]), folder, sourceKey);
+  }
+  // A raw monthly export still comes from the month's input folder.
+  assert.equal(monthlyRunSourceFolderLabel(monthlyRunSourceFolders('series_b', month)[0]), `input/${month}`);
+});
+
+test('an inherited base finds its candidates in the ledger folder, not the month folder', () => {
+  const files = [
+    {
+      id: 1,
+      displayName: 'SeriesB_Control_Book_Base_2026_05.xlsx',
+      originalName: 'SeriesB_Control_Book_Base_2026_05.xlsx',
+      logicalPath: 'ledger/series-b/SeriesB_Control_Book_Base_2026_05.xlsx',
+    },
+    { id: 2, displayName: 'b.xlsx', originalName: 'b.xlsx', logicalPath: 'input/2026-06/raw.xlsx' },
+  ];
+  const candidates = getMonthlyRunFileCandidatesForSource('base_series_b', files, null, null, '2026-06');
+  assert.deepEqual(
+    candidates.map((file) => file.logicalPath),
+    ['ledger/series-b/SeriesB_Control_Book_Base_2026_05.xlsx'],
+    'the picker used to be scoped to input/<month>/ and came up empty for every record-page base',
+  );
+});
+
+test('grant and exercise base pickers never mix the Futu and Shareworks filename families', () => {
+  const files = [
+    {
+      id: 1,
+      displayName: 'Futu_Grants_Base_2026_05.xlsx',
+      originalName: 'Futu_Grants_Base_2026_05.xlsx',
+      logicalPath: 'ledger/grant-record/Futu_Grants_Base_2026_05.xlsx',
+    },
+    {
+      id: 2,
+      displayName: 'Shareworks_Grants_Base_2026_05.xlsx',
+      originalName: 'Shareworks_Grants_Base_2026_05.xlsx',
+      logicalPath: 'ledger/grant-record/Shareworks_Grants_Base_2026_05.xlsx',
+    },
+    {
+      id: 3,
+      displayName: 'Futu_Exercises_Base_2026_05.xlsx',
+      originalName: 'Futu_Exercises_Base_2026_05.xlsx',
+      logicalPath: 'ledger/exercise-record/Futu_Exercises_Base_2026_05.xlsx',
+    },
+    {
+      id: 4,
+      displayName: 'Shareworks_Exec_Base_2026_05.xlsx',
+      originalName: 'Shareworks_Exec_Base_2026_05.xlsx',
+      logicalPath: 'ledger/exercise-record/Shareworks_Exec_Base_2026_05.xlsx',
+    },
+  ];
+  const ids = (key: string) => getMonthlyRunFileCandidatesForSource(key, files, null, null, '2026-06').map((f) => f.id);
+  assert.deepEqual(ids('grant_record_futu_base'), [1]);
+  assert.deepEqual(ids('grant_record_shareworks_base'), [2]);
+  assert.deepEqual(ids('exercise_record_futu_base'), [3]);
+  assert.deepEqual(ids('exercise_record_shareworks_base'), [4]);
+});
+
+test('the configuration card names the folder the source actually reads', () => {
+  const source = readFileSync(new URL('./monthlyRunPage.ts', import.meta.url), 'utf8');
+  const modal = source.match(/function renderSourceModal\(\)[\s\S]*?\n {2}\}/)?.[0] ?? '';
+  // An inherited base lives in ledger/<domain>/; the card used to print input/<month>/ for every
+  // source, which pointed the operator at a folder the picker never lists.
+  assert.match(modal, /monthlyRunSourceFolders\(source\.sourceKey, month\)\[0\] \?\? monthInputFolder\(month\)/);
+  assert.match(modal, /sourceFolder/);
+  assert.doesNotMatch(modal, /upload-prefix[^>]*monthInputFolder\(month\)/);
+  // Uploads follow the same folder, otherwise the new file would not be selectable from this card.
+  assert.match(source, /async function uploadSourceFileFor\(sourceKey: string, folder\?: string\)/);
+  const uploadStart = source.indexOf("list.querySelectorAll<HTMLButtonElement>('[data-source-upload]')");
+  const modalUpload = source.slice(uploadStart, source.indexOf('bindSourceTemplateToggles(list)', uploadStart));
+  assert.match(
+    modalUpload,
+    /uploadSourceFileFor\(\s*sourceKey,\s*monthlyRunSourceFolderLabel\(monthlyRunSourceFolders/,
+  );
 });
 
 test('a base picker never reaches into the input/ twin of its dedicated folder', () => {
@@ -240,7 +332,7 @@ test('a base picker never reaches into the input/ twin of its dedicated folder',
       id: 20,
       originalName: 'Gyre_Therapeutics_Cancel_Restore_Base_2026_06.xlsx',
       displayName: '',
-      logicalPath: 'cancel_restore/Gyre_Therapeutics_Cancel_Restore_Base_2026_06.xlsx',
+      logicalPath: 'ledger/cancel-restore/Gyre_Therapeutics_Cancel_Restore_Base_2026_06.xlsx',
     },
     {
       id: 21,
@@ -268,7 +360,7 @@ test('a base picker never reaches into the input/ twin of its dedicated folder',
       id: 30,
       originalName: 'Futu_Exercises_Base_2026_06.xlsx',
       displayName: '',
-      logicalPath: 'futu_exercises/Futu_Exercises_Base_2026_06.xlsx',
+      logicalPath: 'ledger/futu-exercises/Futu_Exercises_Base_2026_06.xlsx',
     },
     {
       id: 31,

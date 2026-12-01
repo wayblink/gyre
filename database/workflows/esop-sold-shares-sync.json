@@ -3,7 +3,7 @@
   "name": "ESOP / Sold Shares Sync",
   "description": "读取 Futu 员工出售记录源工作簿的出售汇总数据，并替换 Sold Shares 展示数据。",
   "status": "active",
-  "version": 10,
+  "version": 11,
   "tasks": [
     {
       "x": 48,
@@ -149,7 +149,7 @@
         "sheetName": "Futu Sold Shares",
         "sourceKey": "futu_sold_shares",
         "uploadedBy": "Workflow",
-        "folderPrefix": "sold_shares",
+        "folderPrefix": "ledger/sold-shares",
         "fileNameSuffix": {
           "$fromRuntime": "monthUnderscore"
         },

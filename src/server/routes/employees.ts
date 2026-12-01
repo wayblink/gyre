@@ -1,6 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { normalizeEmployeeSourceFilter, normalizeExternalNumber } from '../employees.js';
+import { MONTHLY_WORKFLOW_CODE } from '../monthlyRun/store.js';
 import { normalizeEmployeeLabelColor, notFound, parseIdParam, parseTags } from './support.js';
 import { badRequest, latestWorkflowInputSourceBindings } from './support.js';
 import { parseJson } from '../utils/json.js';
@@ -296,7 +297,12 @@ export function registerEmployeeRoutes(app: FastifyInstance, ctx: RouteContext) 
        limit $5 offset $6`,
       [labelIdFilter, normalizedQuery, like, normalizedSource, pageSize, offset],
     );
-    const inputSourceBindings = await latestWorkflowInputSourceBindings(db, 'employee-import');
+    // Employee import runs both standalone and inside Monthly Update. Prefer the latest completed
+    // monthly invocation: a newer standalone failure/old success must not hide the inputs that built
+    // the employee registry the page is currently showing.
+    const inputSourceBindings = await latestWorkflowInputSourceBindings(db, 'employee-import', {
+      preferWorkflowCodes: [MONTHLY_WORKFLOW_CODE],
+    });
     const sourceFiles = inputSourceBindings.map((binding) => binding.fileName).filter(Boolean) as string[];
     return {
       items: rows.map(toEmployee),

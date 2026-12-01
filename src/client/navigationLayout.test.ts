@@ -384,7 +384,7 @@ test('Grant Record workflow uses the Shareworks source workbook contract', () =>
   const project = grantRecordWorkflow.tasks.find((task) => task.id === 'project_shareworks_grants_columns');
   const schemaGuard = project?.inputs?.input1?.guards?.find((guard) => guard.type === 'dataframe.schema.assert');
 
-  assert.equal(grantRecordWorkflow.version, 15);
+  assert.equal(grantRecordWorkflow.version, 16);
   // Both sources are optional in the workflow, so the page entry must not demand them either.
   for (const key of ['futu_grants', 'shareworks_grants']) {
     assert.equal(
@@ -570,7 +570,7 @@ test('Sold Shares workflow reads the Futu source workbook summary sheet', () => 
     'utf8',
   );
 
-  assert.match(soldSharesWorkflow, /"version": 10/);
+  assert.match(soldSharesWorkflow, /"version": 11/);
   assert.match(soldSharesWorkflow, /sheet\.optional-range\.extract/);
   assert.match(soldSharesWorkflow, /"month"/);
   assert.match(soldSharesWorkflow, /"\$default": "出售汇总数据"/);
@@ -997,7 +997,10 @@ test('Employee Management update runs the employee data-management workflow and 
   assert.match(mainSource, /else if \(page === 'employee-management'\) \{\s*await loadEmployeesPage\(\);/);
   assert.match(workflowUpdateModalSource, /statusMessage\('failed', \(error as Error\)\.message\)/);
   const employeesSource2 = readFileSync(new URL('../server/routes/employees.ts', import.meta.url), 'utf8');
-  assert.match(employeesSource2, /latestWorkflowInputSourceBindings\(db, 'employee-import'\)/);
+  assert.match(
+    employeesSource2,
+    /latestWorkflowInputSourceBindings\(db, 'employee-import', \{\s*preferWorkflowCodes: \[MONTHLY_WORKFLOW_CODE\]/,
+  );
   assert.match(serverSource, /workflowSourceBindings: inputSourceBindings/);
 });
 
@@ -1206,7 +1209,7 @@ test('the cancellation page and Plan Summary share one cancel-and-restore merge 
   assert.match(mergeWorkflow, /"sheetName": "取消与恢复明细"/);
   // The merged ledger is what both the cancellation page and the Plan Summary cancelled column read,
   // so the snapshot stays in its own folder for the next month to inherit by path.
-  assert.match(mergeWorkflow, /"folderPrefix": "cancel_restore"/);
+  assert.match(mergeWorkflow, /"folderPrefix": "ledger\/cancel-restore"/);
   assert.match(mergeWorkflow, /Gyre_Therapeutics_Cancel_Restore_Base\.xlsx/);
   assert.match(mergeWorkflow, /"fileNameSuffix"/);
   assert.match(mergeWorkflow, /sql\.compute/);

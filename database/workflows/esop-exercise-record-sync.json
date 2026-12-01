@@ -3,7 +3,7 @@
   "name": "ESOP / Exercise to Date Sync",
   "description": "读取 Futu 员工行权记录源工作簿的行权汇总数据（中文『行权汇总数据』或 Cap Table 的英文 `Futu BCI Exercises to Date`），按「截至当月」合并进 Exercise Record 展示数据。",
   "status": "active",
-  "version": 16,
+  "version": 17,
   "tasks": [
     {
       "x": 48,
@@ -192,7 +192,7 @@
         "sheetName": "Futu BCI Exercises to Date",
         "sourceKey": "futu_exercises",
         "uploadedBy": "Workflow",
-        "folderPrefix": "exercise_record",
+        "folderPrefix": "ledger/exercise-record",
         "fileNameSuffix": {
           "$fromRuntime": "monthUnderscore"
         },
@@ -326,7 +326,7 @@
         "sheetName": "Shareworks Exec Option OS",
         "sourceKey": "shareworks_exercises",
         "uploadedBy": "Workflow",
-        "folderPrefix": "exercise_record",
+        "folderPrefix": "ledger/exercise-record",
         "fileNameSuffix": {
           "$fromRuntime": "monthUnderscore"
         },

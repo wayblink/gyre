@@ -8,6 +8,7 @@ import {
 import { fileStorage } from '../storage.js';
 import { extractSheetRangeAsDataFrame } from '../excel.js';
 import { collectBcSubplanTransfer } from '../captable/bcSubplanTransfer.js';
+import { LEDGER_DOMAINS, ledgerFolder } from '../../shared/productPaths.js';
 import { parseJson } from '../utils/json.js';
 import {
   buildCapitalizationSource,
@@ -90,7 +91,7 @@ export function registerMonthRoutes(app: FastifyInstance, ctx: RouteContext) {
                select 1
                  from product_files file
                 where lower(file.logical_path) =
-                      lower('cancel_restore/Gyre_Therapeutics_Cancel_Restore_Base_'
+                      lower('${ledgerFolder(LEDGER_DOMAINS.cancelRestore)}/Gyre_Therapeutics_Cancel_Restore_Base_'
                             || replace(m.month_key, '-', '_') || '.xlsx')
                   and file.workbook_row_count > 0
              ) as "hasCancellationData",
@@ -132,7 +133,7 @@ export function registerMonthRoutes(app: FastifyInstance, ctx: RouteContext) {
     if (!/^\d{4}-\d{2}$/.test(month)) {
       return reply.code(400).send({ error: 'month must be in YYYY-MM form' });
     }
-    const logicalPath = `control_book/EQ_Control_Book_Base_${month.replace('-', '_')}.xlsx`;
+    const logicalPath = `${ledgerFolder(LEDGER_DOMAINS.controlBook)}/EQ_Control_Book_Base_${month.replace('-', '_')}.xlsx`;
     const file = await db.queryOne<Record<string, unknown>>(
       'select id, logical_path, file_path, original_name from product_files where logical_path = $1 order by id desc limit 1',
       [logicalPath],
@@ -322,6 +323,9 @@ export function registerMonthRoutes(app: FastifyInstance, ctx: RouteContext) {
       originalName: `Capitalization_Table_Summary_View_${month}.xlsx`,
       buffer,
       uploadedBy: 'Summary Export',
+      // A system-generated artefact, not something a person uploaded: it belongs under output/.
+      folderPrefix: 'output/captable',
+      folderPrefixIsFinal: true,
     });
 
     return reply.code(201).send({

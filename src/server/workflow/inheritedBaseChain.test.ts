@@ -52,9 +52,9 @@ test('every inherited base ships a 2025-12 chain-head seed', () => {
   const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as { seeds: ManifestEntry[] };
   const byKey = new Map(manifest.seeds.map((seed) => [seed.sourceKey, seed]));
   for (const [sourceKey, expectedPath] of [
-    ['base_control_book', 'control_book/EQ_Control_Book_Base_2025_12.xlsx'],
-    ['base_futu_exercises', 'futu_exercises/Futu_Exercises_Base_2025_12.xlsx'],
-    ['base_cancel_restore_report', 'cancel_restore/Gyre_Therapeutics_Cancel_Restore_Base_2025_12.xlsx'],
+    ['base_control_book', 'ledger/control-book/EQ_Control_Book_Base_2025_12.xlsx'],
+    ['base_futu_exercises', 'ledger/futu-exercises/Futu_Exercises_Base_2025_12.xlsx'],
+    ['base_cancel_restore_report', 'ledger/cancel-restore/Gyre_Therapeutics_Cancel_Restore_Base_2025_12.xlsx'],
   ] as const) {
     const seed = byKey.get(sourceKey);
     assert.ok(seed, `${sourceKey} must have a chain-head seed`);

@@ -89,8 +89,8 @@ export class DbClient {
   }
 }
 
-export async function createDb(): Promise<AppDb> {
+export async function createDb(options: { initialize?: boolean } = {}): Promise<AppDb> {
   const db = new AppDb();
-  await db.init();
+  if (options.initialize !== false) await db.init();
   return db;
 }

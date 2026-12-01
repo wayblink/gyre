@@ -3,7 +3,7 @@
   "name": "ESOP / Grant Record Sync",
   "description": "分别读取 Futu 授予记录与 Shareworks Options OS Detail 源表，并更新 Grant Record 三个展示视图。",
   "status": "active",
-  "version": 15,
+  "version": 16,
   "tasks": [
     {
       "x": 48,
@@ -228,7 +228,7 @@
         "sheetName": "Futu Grants",
         "sourceKey": "futu_grants",
         "uploadedBy": "Workflow",
-        "folderPrefix": "grant_record",
+        "folderPrefix": "ledger/grant-record",
         "fileNameSuffix": {
           "$fromRuntime": "monthUnderscore"
         },
@@ -341,7 +341,7 @@
         "sheetName": "Shareworks Grants",
         "sourceKey": "shareworks_grants",
         "uploadedBy": "Workflow",
-        "folderPrefix": "grant_record",
+        "folderPrefix": "ledger/grant-record",
         "fileNameSuffix": {
           "$fromRuntime": "monthUnderscore"
         },

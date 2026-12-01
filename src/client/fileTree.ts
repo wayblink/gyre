@@ -1,4 +1,5 @@
 import type { ProductFileSummary } from '../shared/types.js';
+import { PRODUCT_ROOTS } from '../shared/productPaths.js';
 
 export type FileTreeNode = {
   name: string;
@@ -97,7 +98,9 @@ export function collectProductFileFolders(
   files: ReadonlyArray<ProductFileSummary>,
   pathOf: ProductFilePathResolver = productFileLogicalTreePath,
 ): string[] {
-  const folders = new Set<string>(['input', 'control_book']);
+  // The three roots are always offered, even when empty: a file has to be movable back into a root
+  // before the first upload has created a folder under it.
+  const folders = new Set<string>(Object.values(PRODUCT_ROOTS));
   files.forEach((file) => {
     const segments = pathOf(file)
       .split('/')
@@ -121,8 +124,8 @@ export type FolderTreeNode = {
  *
  * The flat folder list (`collectProductFileFolders`) forced the operator to read `input/2026-08` as a
  * string; this keeps the same logical folders but nests them so the dialog reads like the file tree.
- * `input` and `control_book` stay listed even when empty, otherwise a file could not be moved back
- * into them before the first upload.
+ * The three roots stay listed even when empty, otherwise a file could not be moved back into one of
+ * them before the first upload created a folder under it.
  */
 export function buildProductFileFolderTree(files: ReadonlyArray<ProductFileSummary>): FolderTreeNode[] {
   const root: FolderTreeNode = { name: '', path: '', children: [] };
@@ -144,7 +147,7 @@ export function buildProductFileFolderTree(files: ReadonlyArray<ProductFileSumma
       });
   };
 
-  ['input', 'control_book'].forEach(ensureDirectory);
+  Object.values(PRODUCT_ROOTS).forEach(ensureDirectory);
   files.forEach((file) => {
     const segments = productFileLogicalTreePath(file).split('/').filter(Boolean);
     if (segments.length > 1) ensureDirectory(segments.slice(0, -1).join('/'));

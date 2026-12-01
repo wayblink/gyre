@@ -29,13 +29,16 @@ test('a declared output folder survives as written', () => {
 });
 
 test('a folder without a declared class still falls back under input/', () => {
-  // Workflow-generated workbooks that do not declare an output folder keep the legacy mapping.
-  assert.equal(normalizeProductFileStoragePrefix('cancel_restore'), 'input/cancel_restore');
-  assert.equal(normalizeProductFileStoragePrefix('futu_exercises'), 'input/futu_exercises');
-  // ...except the folders that are already output roots.
+  // The three roots are taken as-is; a workflow's declared output folder is never rewritten.
+  assert.equal(normalizeProductFileStoragePrefix('ledger/control-book'), 'ledger/control-book');
+  assert.equal(normalizeProductFileStoragePrefix('ledger/sold-shares'), 'ledger/sold-shares');
   assert.equal(normalizeProductFileStoragePrefix('output/captable'), 'output/captable');
-  assert.equal(normalizeProductFileStoragePrefix('control_book'), 'control_book');
   assert.equal(normalizeProductFileStoragePrefix('input/2026-06'), 'input/2026-06');
+  // A bare folder name is an operator upload target, so it belongs under input/ — the old rules
+  // special-cased `control_book` and left `cancel_restore` alone, which is how bases ended up
+  // registered under `input/<folder>` and the inheritance lookup stopped finding them.
+  assert.equal(normalizeProductFileStoragePrefix('cancel_restore'), 'input/cancel_restore');
+  assert.equal(normalizeProductFileStoragePrefix('control_book'), 'input/control_book');
   assert.equal(normalizeProductFileStoragePrefix(''), 'input');
 });
 
@@ -86,12 +89,12 @@ test('a workflow-declared output folder is where the file is registered', withDb
       originalName: 'Gyre_Therapeutics_Cancel_Restore_Base_2026_06.xlsx',
       buffer: tinyWorkbook(),
       uploadedBy: 'Workflow',
-      folderPrefix: 'cancel_restore',
+      folderPrefix: 'ledger/cancel-restore',
       conflictPolicy: 'overwrite',
       folderPrefixIsFinal: true,
     });
     const savedLogicalPath = toProductFile(saved.file).logicalPath;
-    assert.equal(savedLogicalPath, 'cancel_restore/Gyre_Therapeutics_Cancel_Restore_Base_2026_06.xlsx');
+    assert.equal(savedLogicalPath, 'ledger/cancel-restore/Gyre_Therapeutics_Cancel_Restore_Base_2026_06.xlsx');
 
     // ...and the bytes behind that row are readable, which is what the next month's extract needs.
     const row = await db.queryOne<{ file_path: string }>(

@@ -7,6 +7,7 @@ import {
   mergeShareworksExercise,
   mergeShareworksGrant,
 } from '../esopPages.js';
+import { LEDGER_DOMAINS, ledgerFolder } from '../../shared/productPaths.js';
 import { expandByLinkedGroup } from '../employeeLinkExpansion.js';
 import { distinctGrantTypes } from '../utils/grantTypes.js';
 import { assembleShareworksName } from '../employees.js';
@@ -79,7 +80,7 @@ const CANCEL_RESTORE_LEDGER_SHEET = '取消与恢复明细';
 
 /** `<folder>/<base>_YYYY_MM.xlsx` — the name the merge's persist task writes. */
 function cancelRestoreBaseLogicalPath(month: string): string {
-  return `cancel_restore/Gyre_Therapeutics_Cancel_Restore_Base_${month.trim().replace('-', '_')}.xlsx`;
+  return `${ledgerFolder(LEDGER_DOMAINS.cancelRestore)}/Gyre_Therapeutics_Cancel_Restore_Base_${month.trim().replace('-', '_')}.xlsx`;
 }
 
 /**

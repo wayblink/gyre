@@ -26,4 +26,7 @@ COPY --from=build /app/dist ./dist
 COPY database ./database
 
 EXPOSE 60628
-CMD ["node", "dist/src/server/server.js"]
+# Relocate product files onto the three-root layout before the server reads any path. The migration is
+# idempotent (and a no-op on a fresh database), so running it on every start is safe — and it closes
+# the window where new code looks in `ledger/…` while the data is still at the old path.
+CMD ["sh", "-c", "node dist/src/server/tools/migrateProductPaths.js && exec node dist/src/server/server.js"]

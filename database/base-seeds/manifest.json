@@ -7,7 +7,7 @@
   "seeds": [
     {
       "sourceKey": "base_control_book",
-      "logicalPath": "control_book/EQ_Control_Book_Base_2025_12.xlsx",
+      "logicalPath": "ledger/control-book/EQ_Control_Book_Base_2025_12.xlsx",
       "fileName": "EQ_Control_Book_Base_2025_12.xlsx",
       "sheetName": "EQ Control Book",
       "contract": {
@@ -36,7 +36,7 @@
     },
     {
       "sourceKey": "base_futu_exercises",
-      "logicalPath": "futu_exercises/Futu_Exercises_Base_2025_12.xlsx",
+      "logicalPath": "ledger/futu-exercises/Futu_Exercises_Base_2025_12.xlsx",
       "fileName": "Futu_Exercises_Base_2025_12.xlsx",
       "sheetName": "Futu BCI Exercises",
       "contract": {
@@ -67,7 +67,7 @@
     },
     {
       "sourceKey": "base_cancel_restore_report",
-      "logicalPath": "cancel_restore/Gyre_Therapeutics_Cancel_Restore_Base_2025_12.xlsx",
+      "logicalPath": "ledger/cancel-restore/Gyre_Therapeutics_Cancel_Restore_Base_2025_12.xlsx",
       "fileName": "Gyre_Therapeutics_Cancel_Restore_Base_2025_12.xlsx",
       "sheetName": "取消与恢复明细",
       "contract": {
@@ -107,7 +107,7 @@
     },
     {
       "sourceKey": "sold_shares_base",
-      "logicalPath": "sold_shares/Futu_Sold_Shares_Base_2026_08.xlsx",
+      "logicalPath": "ledger/sold-shares/Futu_Sold_Shares_Base_2026_08.xlsx",
       "fileName": "Futu_Sold_Shares_Base_2026_08.xlsx",
       "sheetName": "Futu Sold Shares",
       "contract": {
@@ -143,7 +143,7 @@
     },
     {
       "sourceKey": "grant_record_futu_base",
-      "logicalPath": "grant_record/Futu_Grants_Base_2026_08.xlsx",
+      "logicalPath": "ledger/grant-record/Futu_Grants_Base_2026_08.xlsx",
       "fileName": "Futu_Grants_Base_2026_08.xlsx",
       "sheetName": "Futu Grants",
       "contract": {
@@ -193,7 +193,7 @@
     },
     {
       "sourceKey": "grant_record_shareworks_base",
-      "logicalPath": "grant_record/Shareworks_Grants_Base_2026_08.xlsx",
+      "logicalPath": "ledger/grant-record/Shareworks_Grants_Base_2026_08.xlsx",
       "fileName": "Shareworks_Grants_Base_2026_08.xlsx",
       "sheetName": "Shareworks Grants",
       "contract": {
@@ -238,7 +238,7 @@
     },
     {
       "sourceKey": "exercise_record_futu_base",
-      "logicalPath": "exercise_record/Futu_Exercises_Base_2026_08.xlsx",
+      "logicalPath": "ledger/exercise-record/Futu_Exercises_Base_2026_08.xlsx",
       "fileName": "Futu_Exercises_Base_2026_08.xlsx",
       "sheetName": "Futu BCI Exercises to Date",
       "contract": {
@@ -268,7 +268,7 @@
     },
     {
       "sourceKey": "exercise_record_shareworks_base",
-      "logicalPath": "exercise_record/Shareworks_Exec_Base_2026_08.xlsx",
+      "logicalPath": "ledger/exercise-record/Shareworks_Exec_Base_2026_08.xlsx",
       "fileName": "Shareworks_Exec_Base_2026_08.xlsx",
       "sheetName": "Shareworks Exec Option OS",
       "contract": {

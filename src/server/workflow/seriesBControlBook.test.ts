@@ -88,7 +88,7 @@ test('Read SERIES B merges shareholder-level detail instead of summing the 43105
   assert.deepEqual(merge?.params.keyNormalization.dateColumns, ['As of Date', 'Process Date']);
 
   const persist = byId.get('persist_series_b_base');
-  assert.equal(persist?.params.folderPrefix, 'series_b');
+  assert.equal(persist?.params.folderPrefix, 'ledger/series-b');
   assert.equal(persist?.params.fileName, 'SeriesB_Control_Book_Base.xlsx');
   assert.equal(persist?.params.versionedOutput, false);
 

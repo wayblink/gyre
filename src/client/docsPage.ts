@@ -156,7 +156,7 @@ Gyre CapTable 是一套用来管理公司股权与员工持股（ESOP）数据�
 
 - **Previous Capitalization Summary**：上月产出的 Capitalization Summary，只用来校验本月的 Last Month。
 - **五份上月快照**（\`*_Base_<yyyy_MM>.xlsx\`）：授予记录 Futu / 授予记录 Shareworks / 行权记录 Futu / 行权记录 Shareworks / 卖出记录，是各记录页「截至当月」链条的基表，由月度运行按月份顺序自动接上。
-- 取消记录页不再单独维护快照：它与 Plan Summary 共用第 7 项「FUTU-Cancel & Restore Summary」作为上月基表，合并结果只写一份（\`cancel_restore/\`）。
+- 取消记录页不再单独维护快照：它与 Plan Summary 共用第 7 项「FUTU-Cancel & Restore Summary」作为上月基表，合并结果只写一份（\`ledger/cancel-restore/\`）。
 
 ## 月度常量
 
@@ -393,7 +393,7 @@ GNI Group Ltd. 和 Songjiang Ma 的 Common Stock、Total CSEs 来自全局参数
 ![取消记录页](/guide/cancellation-record.png)
 *取消记录：取消与恢复报表的明细台账*
 
-取消记录页按月份列出取消与恢复的明细，可按姓名、计划、创建编号搜索。它读取的是月度合并后的一份取消与恢复台账（\`cancel_restore/\`），与 Plan Summary 的 Cancelled 列同源；本月没有新报表时，页面显示的是截至上月的累计快照。`,
+取消记录页按月份列出取消与恢复的明细，可按姓名、计划、创建编号搜索。它读取的是月度合并后的一份取消与恢复台账（\`ledger/cancel-restore/\`），与 Plan Summary 的 Cancelled 列同源；本月没有新报表时，页面显示的是截至上月的累计快照。`,
   },
   {
     id: 'employees',

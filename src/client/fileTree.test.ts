@@ -88,20 +88,16 @@ test('the tree can be grouped by logical path instead of display path', () => {
   assert.ok(byLogical.children.get('input')?.children.get('2026-06'));
 });
 
-test('folder collection returns sorted ancestor folders and always offers input and control_book', () => {
+test('folder collection returns sorted ancestor folders and always offers the three roots', () => {
   const files = [
     fileFixture({ id: 1, displayPath: 'input/2026-05/base.xlsx', logicalPath: 'input/2026-05/base.xlsx' }),
     fileFixture({ id: 2, displayPath: 'output/captable/summary.xlsx', logicalPath: 'output/captable/summary.xlsx' }),
   ];
 
-  assert.deepEqual(collectProductFileFolders(files), [
-    'control_book',
-    'input',
-    'input/2026-05',
-    'output',
-    'output/captable',
-  ]);
-  assert.deepEqual(collectProductFileFolders([]), ['control_book', 'input']);
+  assert.deepEqual(collectProductFileFolders(files), ['input', 'input/2026-05', 'ledger', 'output', 'output/captable']);
+  // The roots stay offerable even with no files, otherwise a file could not be moved back into an
+  // empty root; `ledger` replaced the retired flat `control_book` folder.
+  assert.deepEqual(collectProductFileFolders([]), ['input', 'ledger', 'output']);
   assert.equal(productFileFolder(files[1]), 'output/captable');
 });
 
@@ -126,7 +122,10 @@ test('a file path expands exactly its own folders, root first', () => {
   // The Monthly Update input list jumps here; these are the paths that have to be un-collapsed for the
   // row to exist in the tree at all.
   assert.deepEqual(fileAncestorDirectories('input/2026-06/Control_Books_Detail_Data.xlsx'), ['input', 'input/2026-06']);
-  assert.deepEqual(fileAncestorDirectories('control_book/EQ_Control_Book_Base_2026_01.xlsx'), ['control_book']);
+  assert.deepEqual(fileAncestorDirectories('ledger/control-book/EQ_Control_Book_Base_2026_01.xlsx'), [
+    'ledger',
+    'ledger/control-book',
+  ]);
   assert.deepEqual(fileAncestorDirectories('loose.xlsx'), []);
   assert.deepEqual(fileAncestorDirectories('a\\b\\c.xlsx'), ['a', 'a/b']);
 });
@@ -160,11 +159,11 @@ test('the monthly input list opens the file from its name, and the file centre t
   assert.doesNotMatch(monthly, /source-file-path/, 'the input list must not grow a second file link');
 });
 
-test('the move-target folder tree nests logical folders and always offers input and control_book', () => {
+test('the move-target folder tree nests logical folders and always offers the three roots', () => {
   const files = [
     fileFixture({ id: 1, displayPath: 'input/2026-08/a.xlsx', logicalPath: 'input/2026-08/a.xlsx' }),
     fileFixture({ id: 2, displayPath: 'input/2026-08/b.xlsx', logicalPath: 'input/2026-08/b.xlsx' }),
-    fileFixture({ id: 3, displayPath: 'output/captable/c.xlsx', logicalPath: 'grant_record/c.xlsx' }),
+    fileFixture({ id: 3, displayPath: 'output/captable/c.xlsx', logicalPath: 'ledger/grant-record/c.xlsx' }),
     fileFixture({ id: 4, displayPath: 'loose.xlsx', logicalPath: 'loose.xlsx' }),
   ];
 
@@ -172,7 +171,7 @@ test('the move-target folder tree nests logical folders and always offers input 
 
   assert.deepEqual(
     tree.map((node) => node.path),
-    ['control_book', 'grant_record', 'input'],
+    ['input', 'ledger', 'output'],
   );
   const input = tree.find((node) => node.path === 'input')!;
   assert.equal(input.name, 'input');
@@ -182,7 +181,12 @@ test('the move-target folder tree nests logical folders and always offers input 
   );
   assert.equal(input.children[0].name, '2026-08');
   // A file's own name is not a folder: root-level files add nothing.
-  assert.deepEqual(tree.find((node) => node.path === 'grant_record')!.children, []);
+  const ledger = tree.find((node) => node.path === 'ledger')!;
+  assert.deepEqual(
+    ledger.children.map((node) => node.path),
+    ['ledger/grant-record'],
+  );
+  assert.deepEqual(ledger.children[0].children, []);
 });
 
 test('the move-target folder tree lists a shared folder once and nests deeper paths under it', () => {

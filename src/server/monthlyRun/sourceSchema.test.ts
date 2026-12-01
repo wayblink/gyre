@@ -285,7 +285,7 @@ test('Cancel and restore merge keeps all rows and defers month filtering to Plan
   assert.match(merge?.params?.sql ?? '', /创建编号/);
   assert.match(merge?.description ?? '', /幂等/);
   const persist = workflow.tasks.find((task) => task.id === 'persist_cancel_restore_base');
-  assert.equal(persist?.params?.folderPrefix, 'cancel_restore');
+  assert.equal(persist?.params?.folderPrefix, 'ledger/cancel-restore');
   assert.equal(persist?.params?.fileNameSuffix?.$fromRuntime, 'monthUnderscore');
 });
 

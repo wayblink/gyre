@@ -24,6 +24,12 @@ function normalizePathSegment(value: string): string {
   return value.replace(/\\/g, '/').replace(/^\/+|\/+$/g, '');
 }
 
+/** Only a genuinely absent object may be treated as missing; outages must fail the migration. */
+export function isMissingObjectError(error: unknown): boolean {
+  const err = error as { code?: string; statusCode?: number };
+  return err.code === 'ENOENT' || err.code === 'NoSuchKey' || err.code === 'NotFound' || err.statusCode === 404;
+}
+
 class LocalStorage {
   init() {
     ensureDir(config.uploadDir);
@@ -61,6 +67,10 @@ class LocalStorage {
     if (fs.existsSync(filePath)) {
       fs.unlinkSync(filePath);
     }
+  }
+
+  async exists(filePath: string): Promise<boolean> {
+    return fs.existsSync(filePath);
   }
 }
 
@@ -117,6 +127,18 @@ class MinioStorage {
   async remove(filePath: string): Promise<void> {
     await this.client.removeObject(config.minioBucket, filePath);
   }
+
+  async exists(filePath: string): Promise<boolean> {
+    try {
+      await this.client.statObject(config.minioBucket, filePath);
+      return true;
+    } catch (error) {
+      if (isMissingObjectError(error)) return false;
+      // An unavailable object store is not the same as a missing file. Let the audit fail the boot
+      // instead of reporting every object as missing and starting against an unverifiable library.
+      throw error;
+    }
+  }
 }
 
 type StorageBackend = LocalStorage | MinioStorage;
@@ -147,6 +169,15 @@ class FileStorage {
 
   async remove(filePath: string): Promise<void> {
     return this.backend.remove(filePath);
+  }
+
+  /**
+   * Whether the object is still there. Used by the path audit, which runs on every container start:
+   * downloading the whole library to prove readability would make each restart pay for the entire
+   * catalogue, so existence is all it checks.
+   */
+  async exists(filePath: string): Promise<boolean> {
+    return this.backend.exists(filePath);
   }
 }
 

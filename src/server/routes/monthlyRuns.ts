@@ -1,6 +1,8 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { isRecord, parseJson } from '../utils/json.js';
+import { ledgerFolder } from '../../shared/productPaths.js';
+import { MONTHLY_INHERITED_BASE_FOLDERS } from '../../shared/monthlySourcePaths.js';
 import {
   attachWorkflowRunToMonthlyHistory,
   createMonthlyRunHistory,
@@ -314,7 +316,7 @@ async function resolveMonthlyRuntimeParameters(
     resolvedRuntimeParameters,
     instance.monthKey,
     'base_cancel_restore_report',
-    'cancel_restore',
+    ledgerFolder(MONTHLY_INHERITED_BASE_FOLDERS.base_cancel_restore_report),
     'Gyre_Therapeutics_Cancel_Restore_Base',
     '取消与恢复明细',
   );
@@ -323,7 +325,7 @@ async function resolveMonthlyRuntimeParameters(
     resolvedRuntimeParameters,
     instance.monthKey,
     'base_futu_exercises',
-    'futu_exercises',
+    ledgerFolder(MONTHLY_INHERITED_BASE_FOLDERS.base_futu_exercises),
     'Futu_Exercises_Base',
     'Futu BCI Exercises',
   );
@@ -332,7 +334,7 @@ async function resolveMonthlyRuntimeParameters(
     resolvedRuntimeParameters,
     instance.monthKey,
     'base_control_book',
-    'control_book',
+    ledgerFolder(MONTHLY_INHERITED_BASE_FOLDERS.base_control_book),
     'EQ_Control_Book_Base',
     'EQ Control Book',
   );
@@ -344,7 +346,7 @@ async function resolveMonthlyRuntimeParameters(
     resolvedRuntimeParameters,
     instance.monthKey,
     'base_series_b',
-    'series_b',
+    ledgerFolder(MONTHLY_INHERITED_BASE_FOLDERS.base_series_b),
     'SeriesB_Control_Book_Base',
     'Series B Control Book',
   );

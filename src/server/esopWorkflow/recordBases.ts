@@ -8,6 +8,9 @@
  */
 
 /** Both the generic `AppDb` and `WorkflowBootstrapDb` satisfy this. */
+import { ledgerFolder } from '../../shared/productPaths.js';
+import { MONTHLY_INHERITED_BASE_FOLDERS, type MonthlyInheritedBaseSource } from '../../shared/monthlySourcePaths.js';
+
 type Db = {
   queryOne(sql: string, params?: unknown[]): Promise<Record<string, unknown> | undefined>;
 };
@@ -23,6 +26,10 @@ export type RecordBaseTarget = {
   sheet: string;
 };
 
+function baseFolder(sourceKey: MonthlyInheritedBaseSource): string {
+  return ledgerFolder(MONTHLY_INHERITED_BASE_FOLDERS[sourceKey]);
+}
+
 export const RECORD_BASE_TARGETS: RecordBaseTarget[] = [
   {
     // The cancellation page shares the cancel & restore merge workflow: one ledger, one folder. Its
@@ -30,7 +37,7 @@ export const RECORD_BASE_TARGETS: RecordBaseTarget[] = [
     monthlySourceKey: 'base_cancel_restore_report',
     childKey: 'base_cancel_restore_report',
     workflowCode: 'gyre-therapeutics-cancel-restore-incremental-merge',
-    folder: 'cancel_restore',
+    folder: baseFolder('base_cancel_restore_report'),
     fileName: 'Gyre_Therapeutics_Cancel_Restore_Base',
     sheet: '取消与恢复明细',
   },
@@ -38,7 +45,7 @@ export const RECORD_BASE_TARGETS: RecordBaseTarget[] = [
     monthlySourceKey: 'sold_shares_base',
     childKey: 'base_sold_shares',
     workflowCode: 'esop-sold-shares-sync',
-    folder: 'sold_shares',
+    folder: baseFolder('sold_shares_base'),
     fileName: 'Futu_Sold_Shares_Base',
     sheet: 'Futu Sold Shares',
   },
@@ -46,7 +53,7 @@ export const RECORD_BASE_TARGETS: RecordBaseTarget[] = [
     monthlySourceKey: 'grant_record_futu_base',
     childKey: 'base_grant_futu',
     workflowCode: 'esop-grant-record-sync',
-    folder: 'grant_record',
+    folder: baseFolder('grant_record_futu_base'),
     fileName: 'Futu_Grants_Base',
     sheet: 'Futu Grants',
   },
@@ -54,7 +61,7 @@ export const RECORD_BASE_TARGETS: RecordBaseTarget[] = [
     monthlySourceKey: 'grant_record_shareworks_base',
     childKey: 'base_grant_shareworks',
     workflowCode: 'esop-grant-record-sync',
-    folder: 'grant_record',
+    folder: baseFolder('grant_record_shareworks_base'),
     fileName: 'Shareworks_Grants_Base',
     sheet: 'Shareworks Grants',
   },
@@ -62,7 +69,7 @@ export const RECORD_BASE_TARGETS: RecordBaseTarget[] = [
     monthlySourceKey: 'exercise_record_futu_base',
     childKey: 'base_exercise_futu',
     workflowCode: 'esop-exercise-record-sync',
-    folder: 'exercise_record',
+    folder: baseFolder('exercise_record_futu_base'),
     fileName: 'Futu_Exercises_Base',
     sheet: 'Futu BCI Exercises to Date',
   },
@@ -70,7 +77,7 @@ export const RECORD_BASE_TARGETS: RecordBaseTarget[] = [
     monthlySourceKey: 'exercise_record_shareworks_base',
     childKey: 'base_exercise_shareworks',
     workflowCode: 'esop-exercise-record-sync',
-    folder: 'exercise_record',
+    folder: baseFolder('exercise_record_shareworks_base'),
     fileName: 'Shareworks_Exec_Base',
     sheet: 'Shareworks Exec Option OS',
   },

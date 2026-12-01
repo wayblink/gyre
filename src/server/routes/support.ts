@@ -15,6 +15,7 @@ import { MONTHLY_WORKFLOW_CODE } from '../monthlyRun/store.js';
 import { monthlySourcesFromSchema } from '../monthlyRun/sourceSchema.js';
 import type { MonthlyRunSourceDefinition, SummaryCapitalizationSource } from '../../shared/types.js';
 import { isRecord, parseJson } from '../utils/json.js';
+import { PRODUCT_ROOTS } from '../../shared/productPaths.js';
 
 /**
  * Helpers shared by more than one route domain: HTTP error helpers, month lookup, product-file
@@ -273,20 +274,12 @@ export function productFileDisplayPath(row: Record<string, unknown>) {
  */
 export function productFileUngroupedDisplayPath(row: Record<string, unknown>) {
   if (row.logical_path) return String(row.logical_path);
+  // Every row the migration leaves behind carries a logical path in one of the three roots, so this
+  // fallback only covers a row written by a process that failed half way. Deriving a folder from the
+  // file name (the old behaviour) invented locations that no workflow could ever look up again.
   const relativePath = productFileRelativeStoragePath(row);
   const directory = relativePath.includes('/') ? relativePath.split('/').slice(0, -1).join('/') : '';
-  const normalizedDirectory = normalizeProductFileStoragePrefix(directory);
-  const inferredOutputDirectory = normalizedDirectory.startsWith('output/')
-    ? null
-    : inferOutputFolderFromProductFile(row);
-  const displayDirectory = inferredOutputDirectory ?? normalizedDirectory;
-  const rawDisplayFileName = path.posix
-    .basename(String(row.original_name ?? row.stored_name ?? relativePath))
-    .replace(/^\/+/, '');
-  const displayFileName = displayDirectory.startsWith('output/')
-    ? rawDisplayFileName
-    : stripFileVersion(rawDisplayFileName);
-  return `${displayDirectory}/${displayFileName}`;
+  return `${normalizeProductFileStoragePrefix(directory)}/${path.posix.basename(relativePath)}`;
 }
 
 export function productFileDisplayName(row: Record<string, unknown>) {
@@ -304,28 +297,21 @@ export function productFileRelativeStoragePath(row: Record<string, unknown>) {
   return rawPath.replace(/^product\//, '').replace(/^\/+/, '');
 }
 
-export function inferOutputFolderFromProductFile(row: Record<string, unknown>): string | null {
-  const uploadedBy = String(row.uploaded_by ?? '');
-  if (uploadedBy !== 'Workflow' && uploadedBy !== 'Summary Export') return null;
-
-  const originalName = String(row.original_name ?? '').toLowerCase();
-  if (originalName.includes('capitalization_table_summary_view')) return 'output/captable';
-  if (originalName.includes('grant_record')) return 'output/grant-record';
-  if (originalName.includes('exercise_record')) return 'output/exercise-record';
-  if (originalName.includes('sold_shares')) return 'output/sold-shares';
-  if (originalName.includes('transfer_plan')) return 'output/transfer-plan';
-  if (originalName.includes('plan_summary')) return 'output/plan-summary';
-  if (originalName.includes('five_percent_holders')) return 'output/five-percent-holders';
-  return null;
-}
-
+/**
+ * Put a caller-supplied folder under one of the three roots.
+ *
+ * A workflow's declared output directory must survive as-is (`ledger/…`, `output/…`); anything else is
+ * an operator upload and therefore belongs under `input/`. The allowlist is deliberately explicit: when
+ * it only knew `output/`, `input/` and `control_book/`, a persist declared for `cancel_restore` was
+ * rewritten to `input/cancel_restore` and the inheritance lookup never found it again.
+ */
 export function normalizeProductFileStoragePrefix(prefix?: string): string {
   const normalized = normalizeStorageFolderPrefix(prefix);
-  if (!normalized) return 'input';
-  if (normalized === 'output' || normalized.startsWith('output/')) return normalized;
-  if (normalized === 'input' || normalized.startsWith('input/')) return normalized;
-  if (normalized === 'control_book' || normalized.startsWith('control_book/')) return normalized;
-  return `input/${normalized}`;
+  if (!normalized) return PRODUCT_ROOTS.input;
+  for (const root of [PRODUCT_ROOTS.output, PRODUCT_ROOTS.input, PRODUCT_ROOTS.ledger]) {
+    if (normalized === root || normalized.startsWith(`${root}/`)) return normalized;
+  }
+  return `${PRODUCT_ROOTS.input}/${normalized}`;
 }
 
 export function normalizeStorageFolderPrefix(prefix?: string): string | undefined {
@@ -882,16 +868,18 @@ export async function pageWorkflowConfig(
 export async function latestWorkflowInputSourceBindings(
   db: AppDb,
   workflowCode: string,
+  options: { preferWorkflowCodes?: string[] } = {},
 ): Promise<WorkflowPageSourceBindingResponse[]> {
   const sources = await workflowSourceDescriptors(db, workflowCode);
+  const preferred = options.preferWorkflowCodes ?? [];
   const row = await db.queryOne<Record<string, unknown>>(
     `select runtime_parameters_json
        from workflow_runs
-      where workflow_code = $1
+      where (workflow_code = $1 or workflow_code = any($2::text[]))
         and status in ('completed', 'completed_with_warnings')
-      order by finished_at desc nulls last, id desc
+      order by (workflow_code = any($2::text[])) desc, finished_at desc nulls last, id desc
       limit 1`,
-    [workflowCode],
+    [workflowCode, preferred],
   );
   const runtimeParameters = parseJson(row?.runtime_parameters_json, {});
   const ids = sources
