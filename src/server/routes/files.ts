@@ -33,7 +33,7 @@ import type { RouteContext } from './context.js';
  * (generated workbooks) and the transfer-plan import need the same code paths.
  */
 
-async function rewriteProductFileKeyInWorkflows(tx: DbClient, oldKey: string, newKey: string): Promise<number> {
+export async function rewriteProductFileKeyInWorkflows(tx: DbClient, oldKey: string, newKey: string): Promise<number> {
   const rows = await tx.query<{ id: number; tasks_json: unknown; runtime_params_defaults_json: unknown }>(
     'select id, tasks_json, runtime_params_defaults_json from workflow_definitions',
   );

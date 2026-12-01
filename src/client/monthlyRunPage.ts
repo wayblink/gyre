@@ -103,11 +103,9 @@ export function monthlyRunSourceFolders(sourceKey: string | null | undefined, mo
   const dedicated = sourceKey ? monthlySourceDedicatedFolders[sourceKey] : undefined;
   if (dedicated) return [`${dedicated}/`];
   if (!month || !/^\d{4}-\d{2}$/.test(month)) return [];
-  // Uploads made from the Monthly page land under `<month>/` (monthFolder), while older rows and
-  // files uploaded from the Files Center sit under `input/<month>/`. Accept both: scoping to the
-  // input/ twin alone hid every file the operator could see in the Files Center, leaving only the
-  // already-bound file in the picker.
-  return [`${month}/`, `input/${month}/`];
+  // Single convention: every monthly input lives under input/<month>. Files left in bare
+  // `<month>/` folders are migrated by tools/migrateMonthlyInputs.ts.
+  return [`input/${month}/`];
 }
 
 export const sourcePurposeEnglish: Record<string, string> = {
@@ -693,6 +691,11 @@ function isMonthlyRunAttentionMessage(message?: string): boolean {
 
 function monthFolder(month: string): string {
   return /^\d{4}-\d{2}$/.test(month) ? month : new Date().toISOString().slice(0, 7);
+}
+
+/** Folder every monthly input is uploaded to and looked up from: `input/<yyyy-MM>`. */
+function monthInputFolder(month: string): string {
+  return `input/${monthFolder(month)}`;
 }
 
 export function resolveMonthlyRunPreviewFileId(
@@ -1432,7 +1435,7 @@ export function createMonthlyRunPage({
               ${sourceFileNameBody(source, tt)}
             </div>
             <div class="monthly-run-source-card__controls">
-              <span class="monthly-run-source-card__upload-prefix" title="${escapeHtml(monthFolder(month))}">${escapeHtml(monthFolder(month))}/</span>
+              <span class="monthly-run-source-card__upload-prefix" title="${escapeHtml(monthInputFolder(month))}">${escapeHtml(monthInputFolder(month))}/</span>
               <select class="search-input monthly-run-source-card__select" data-source-select="${escapeHtml(source.sourceKey)}">
                 ${options}
               </select>
@@ -1510,7 +1513,7 @@ export function createMonthlyRunPage({
         const form = new FormData();
         form.append('file', file);
         form.append('uploadedBy', `Monthly Run · ${sourceKey}`);
-        form.append('folderPrefix', monthFolder(el<HTMLInputElement>('monthlyRunMonth').value));
+        form.append('folderPrefix', monthInputFolder(el<HTMLInputElement>('monthlyRunMonth').value));
         if (overwrite) form.append('conflictPolicy', 'overwrite');
         return uploadFormDataWithProgress<{ file: ProductFileRecord }>('/api/files/upload', form, {
           fileName: file.name,
