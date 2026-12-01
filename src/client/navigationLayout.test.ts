@@ -122,7 +122,9 @@ test('captable is the renamed Summary page and new product pages have matching s
 test('Plan Summary is a month-scoped monthly output page', () => {
   const planSummaryPage = pageSection('plan-summary', 'five-percent-holders');
   assert.match(planSummaryPage, /id="planSummaryMonthPicker"/);
-  assert.match(planSummaryPage, /data-page-file-label="result-file"/);
+  // Plan Summary names the workbook its table comes from, same wording as the record pages.
+  assert.match(planSummaryPage, /data-page-file-label="record-source"/);
+  assert.match(planSummaryPage, /id="planSummaryResultFileName"/);
   assert.match(mainSource, /function renderPlanSummaryPage\(month: string\)/);
   assert.match(mainSource, /\/api\/plan-summary\?month=\$\{encodeURIComponent\(month\)\}/);
   assert.match(mainSource, /planSummaryMonthPicker.*addEventListener\('change'/s);
@@ -248,6 +250,9 @@ test('new product pages expose real data containers instead of placeholder-only 
   const employeePage = html.match(/id="page-employee-management"[\s\S]*?id="page-plan-summary"/)?.[0] ?? '';
   assert.match(employeePage, /id="employeesSourceFilesName"/);
   assert.doesNotMatch(employeePage, /id="employeesResultFileName"/);
+  // Same "Source" wording as the other data pages. Employee master data has no workbook artifact
+  // (the import writes the employees table), so this metric names the grant exports it was built from.
+  assert.match(employeePage, /data-page-file-label="record-source">Source</);
   assert.doesNotMatch(employeePage, /Employee master records summarized from ESOP detail/);
   assert.match(employeePage, /id="filterEmployeesPageTag"[\s\S]*All Tags/);
   assert.match(
