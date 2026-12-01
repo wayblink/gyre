@@ -38,7 +38,9 @@ import type { TourDefinition } from './tour.js';
 import { createTourRunner } from './tourRunner.js';
 import { TOURS, tourById, tourForPage } from './tours.js';
 import {
+  latestMonthWithData,
   resolveDefaultSummaryMonth,
+  summaryMonthToRefresh,
   sortAvailableMonths,
   type AvailableMonth,
   type MonthAvailabilityKey,
@@ -59,7 +61,34 @@ import {
 } from './pagination.js';
 import '../../css/style.css';
 
-let currentMonth = '';
+/**
+ * The month each display page is showing. Pages no longer share one global month: a monthly run for
+ * January must not move the grant page, and each page defaults to the latest month that actually has
+ * data for it.
+ */
+type MonthPageKey =
+  'captable' | 'grant-record' | 'exercise-record' | 'sold-shares' | 'cancellation-record' | 'plan-summary';
+const pageMonths: Record<MonthPageKey, string> = {
+  captable: '',
+  'grant-record': '',
+  'exercise-record': '',
+  'sold-shares': '',
+  'cancellation-record': '',
+  'plan-summary': '',
+};
+
+function pageMonth(page: MonthPageKey): string {
+  return pageMonths[page];
+}
+
+function setPageMonth(page: MonthPageKey, month: string): void {
+  pageMonths[page] = month;
+}
+
+/** Latest month that has data for this page, falling back to the newest month row. */
+function latestMonthFor(dataKey: MonthAvailabilityKey): string {
+  return latestMonthWithData(availableMonthOptions, dataKey) || availableMonthOptions[0]?.month || '';
+}
 let availableMonthOptions: AvailableMonth[] = [];
 let authStatus: AuthStatus | null = null;
 let updatePlans: MonthlyRunInstanceRecord[] = [];
@@ -159,17 +188,21 @@ const docsPage = createDocsPage({
 /** Re-render the page whose workflow just ran (the modal calls back into this). */
 async function refreshWorkflowUpdatePage(page: WorkflowUpdatePageKey) {
   if (page === 'grant-record') {
-    await esopTables.renderHoldings(currentMonth);
+    syncRecordMonthPicker('grantMonthPicker', pageMonth('grant-record'));
+    await esopTables.renderHoldings(pageMonth('grant-record'));
   } else if (page === 'exercise-record') {
+    syncRecordMonthPicker('exerciseMonthPicker', pageMonth('exercise-record'));
     await esopTables.renderExercises();
   } else if (page === 'sold-shares') {
+    syncRecordMonthPicker('soldSharesMonthPicker', pageMonth('sold-shares'));
     await esopTables.renderSoldShares();
   } else if (page === 'cancellation-record') {
+    syncRecordMonthPicker('cancellationMonthPicker', pageMonth('cancellation-record'));
     await esopTables.renderCancellationRecords();
   } else if (page === 'employee-management') {
     await loadEmployeesPage();
   } else if (page === 'plan-summary') {
-    await renderPlanSummaryPage(currentMonth);
+    await renderPlanSummaryPage(pageMonth('plan-summary'));
   } else if (page === 'five-percent-holders') {
     await fivePercentHoldersPage.render();
   }
@@ -182,7 +215,8 @@ const workflowUpdateModal = createWorkflowUpdateModal({
   notify,
   getLanguage: () => currentLanguage,
   getProductFiles: () => filesPage.getProductFiles(),
-  getMonth: () => currentMonth,
+  getMonth: (page) =>
+    page === 'plan-summary' ? pageMonth('plan-summary') : pageMonth(recordPageKey(getPageFromLocation())),
   refreshProductFiles: (options) => filesPage.refreshProductFiles(undefined, options),
   openFilePicker: (options) => filePicker.open(options),
   productFileDisplayName,
@@ -222,7 +256,7 @@ const esopTables = createEsopTables(
     getLanguage: () => currentLanguage,
   },
   {
-    getMonth: () => currentMonth,
+    getMonth: () => pageMonth(recordPageKey(getPageFromLocation())),
     renderMonthPicker,
     loadEmployeeLabels: () => loadEmployeeLabels(),
   },
@@ -241,10 +275,8 @@ const captablePage = createCaptablePage(
     getLanguage: () => currentLanguage,
   },
   {
-    getMonth: () => currentMonth,
-    setMonth: (month) => {
-      currentMonth = month;
-    },
+    getMonth: () => pageMonth('captable'),
+    setMonth: (month) => setPageMonth('captable', month),
     fetchAvailableMonths,
     renderMonthPicker,
     setPageSourceFiles,
@@ -308,7 +340,12 @@ const monthlyRunPage = createMonthlyRunPage({
   escapeHtml,
   formatDateTime,
   refreshProductFiles: (options) => filesPage.refreshProductFiles(undefined, options),
-  refreshSummary: (month) => captablePage.render(month),
+  // The monthly page is independent of the display pages; only refresh CapTable when it happens to be
+  // showing that month.
+  refreshSummary: (month) => {
+    const target = summaryMonthToRefresh(pageMonth('captable'), month);
+    return target ? captablePage.render(target) : Promise.resolve();
+  },
   openProductFile: (fileId) => navigateToProductFile(fileId),
   notify,
   confirmAction,
@@ -1142,7 +1179,7 @@ async function activatePage(page: PageKey) {
   try {
     if (page === 'captable') {
       await captablePage.refreshSourceFileOptions();
-      if (currentMonth) await captablePage.render(currentMonth);
+      if (pageMonth('captable')) await captablePage.render(pageMonth('captable'));
       else captablePage.renderEmpty('暂无月度业务数据。请先创建 Monthly Update 或导入正式数据。');
       return;
     }
@@ -1181,18 +1218,22 @@ async function activatePage(page: PageKey) {
     }
 
     if (page === 'grant-record') {
-      await esopTables.renderHoldings(currentMonth);
+      syncRecordMonthPicker('grantMonthPicker', pageMonth('grant-record'));
+      await esopTables.renderHoldings(pageMonth('grant-record'));
     }
 
     if (page === 'exercise-record') {
+      syncRecordMonthPicker('exerciseMonthPicker', pageMonth('exercise-record'));
       await esopTables.renderExercises();
     }
 
     if (page === 'sold-shares') {
+      syncRecordMonthPicker('soldSharesMonthPicker', pageMonth('sold-shares'));
       await esopTables.renderSoldShares();
     }
 
     if (page === 'cancellation-record') {
+      syncRecordMonthPicker('cancellationMonthPicker', pageMonth('cancellation-record'));
       await esopTables.renderCancellationRecords();
     }
 
@@ -1201,7 +1242,7 @@ async function activatePage(page: PageKey) {
     }
 
     if (page === 'plan-summary') {
-      if (currentMonth) await renderPlanSummaryPage(currentMonth);
+      if (pageMonth('plan-summary')) await renderPlanSummaryPage(pageMonth('plan-summary'));
     }
 
     if (page === 'five-percent-holders') {
@@ -1286,7 +1327,9 @@ async function openMonthlyRunMonthOnly(month: string) {
 async function openMonthlyRunFromUrl() {
   const params = new URLSearchParams(window.location.search);
   const month = params.get('month')?.trim();
-  await openMonthlyRunMonthOnly(month || el<HTMLInputElement>('monthlyRunMonth').value || currentMonth);
+  await openMonthlyRunMonthOnly(
+    month || el<HTMLInputElement>('monthlyRunMonth').value || latestMonthFor('hasCapTableData'),
+  );
 }
 
 function initNavigation() {
@@ -1322,17 +1365,14 @@ function applyInitialRouteBeforeReveal() {
 }
 
 function initMonthPicker() {
-  el<HTMLInputElement>('monthPicker').value = currentMonth;
-
   el('monthPicker').addEventListener('change', () => {
     const month = el<HTMLInputElement>('monthPicker').value;
     if (!month) {
       notify('请选择月份', { type: 'warning' });
       return;
     }
-    currentMonth = month;
+    setPageMonth('captable', month);
     void captablePage.render(month);
-    void esopTables.renderHoldings(month);
   });
   el('btnExport').addEventListener('click', () => captablePage.exportCsv());
   el('btnOpenMonthlyUpdateFromCapTable').addEventListener('click', () => {
@@ -1346,11 +1386,25 @@ async function initSummaryPage() {
     api<{ output: LatestMonthlyRunOutput | null }>('/api/monthly-runs/latest-output'),
   ]);
   availableMonthOptions = sortAvailableMonths(months);
-  currentMonth = resolveDefaultSummaryMonth(
-    availableMonthOptions.map((item) => item.month),
-    latestOutputResponse.output,
+  const latestOutputMonth = latestOutputResponse.output?.monthKey;
+  const capTableMonth =
+    latestOutputMonth && availableMonthOptions.some((item) => item.month === latestOutputMonth)
+      ? latestOutputMonth
+      : latestMonthFor('hasCapTableData');
+  setPageMonth(
+    'captable',
+    capTableMonth ||
+      resolveDefaultSummaryMonth(
+        availableMonthOptions.map((item) => item.month),
+        latestOutputResponse.output,
+      ),
   );
-  renderMonthPicker('monthPicker', currentMonth, 'hasCapTableData');
+  setPageMonth('grant-record', latestMonthFor('hasGrantData'));
+  setPageMonth('exercise-record', latestMonthFor('hasExerciseData'));
+  setPageMonth('sold-shares', latestMonthFor('hasSoldSharesData'));
+  setPageMonth('cancellation-record', latestMonthFor('hasCancellationData'));
+  setPageMonth('plan-summary', latestMonthFor('hasPlanSummaryData'));
+  renderMonthPicker('monthPicker', pageMonth('captable'), 'hasCapTableData');
   // `currentMonth` is app-wide state every record page reads, so the month list stays on the boot
   // path. The CapTable payload itself is loaded by activatePage for whichever route the session
   // opens, like every other page.
@@ -1370,10 +1424,10 @@ async function initSummaryPage() {
       notify('请输入备注内容', { type: 'warning' });
       return;
     }
-    await api(`/api/months/${currentMonth}/notes`, { method: 'POST', body: JSON.stringify({ content }) });
+    await api(`/api/months/${pageMonth('captable')}/notes`, { method: 'POST', body: JSON.stringify({ content }) });
     input.value = '';
     el('addNoteForm').classList.add('hidden');
-    await captablePage.render(currentMonth);
+    await captablePage.render(pageMonth('captable'));
   });
 }
 
@@ -1383,43 +1437,46 @@ async function initSummaryPage() {
  */
 function initRecordMonthPicker(options: {
   pickerId: string;
+  page: MonthPageKey;
   dataKey: MonthAvailabilityKey;
   render: (month: string) => Promise<void> | void;
 }) {
-  renderMonthPicker(options.pickerId, currentMonth, options.dataKey);
+  const initialMonth = pageMonth(options.page);
+  renderMonthPicker(options.pickerId, initialMonth, options.dataKey);
   const picker = el<HTMLInputElement>(options.pickerId);
-  picker.value = currentMonth;
+  picker.value = initialMonth;
   picker.addEventListener('change', () => {
     const month = picker.value;
     if (!month) {
       notify('请选择月份', { type: 'warning' });
       return;
     }
-    currentMonth = month;
+    setPageMonth(options.page, month);
     renderMonthPicker(options.pickerId, month, options.dataKey);
     void options.render(month);
   });
 }
 
 function initPlanSummaryPage() {
-  renderMonthPicker('planSummaryMonthPicker', currentMonth, 'hasPlanSummaryData');
+  const initialMonth = pageMonth('plan-summary');
+  renderMonthPicker('planSummaryMonthPicker', initialMonth, 'hasPlanSummaryData');
   const picker = el<HTMLInputElement>('planSummaryMonthPicker');
-  picker.value = currentMonth;
+  picker.value = initialMonth;
   picker.addEventListener('change', () => {
     const month = picker.value;
     if (!month) {
       notify('请选择月份', { type: 'warning' });
       return;
     }
-    currentMonth = month;
+    setPageMonth('plan-summary', month);
     renderMonthPicker('planSummaryMonthPicker', month, 'hasPlanSummaryData');
     void renderPlanSummaryPage(month);
   });
   el('btnOpenMonthlyUpdateFromPlanSummary').addEventListener('click', () => {
     void navigateToPage('monthly');
   });
-  if (getPageFromLocation() === 'plan-summary' && currentMonth) {
-    void renderPlanSummaryPage(currentMonth);
+  if (getPageFromLocation() === 'plan-summary' && pageMonth('plan-summary')) {
+    void renderPlanSummaryPage(pageMonth('plan-summary'));
   }
 }
 
@@ -1427,6 +1484,31 @@ async function fetchAvailableMonths(): Promise<AvailableMonth[]> {
   const data = await api<{ months: AvailableMonth[] }>('/api/months');
   availableMonthOptions = sortAvailableMonths(data.months);
   return availableMonthOptions;
+}
+
+/**
+ * Keep a record page's picker on the app-wide month.
+ *
+ * Each page has its own picker element but they all write `currentMonth`. Activating a page without
+ * re-rendering its picker was how a page ended up showing one month's data under another month's
+ * label.
+ */
+function syncRecordMonthPicker(pickerId: string, month: string) {
+  if (!month) return;
+  const dataKey: MonthAvailabilityKey =
+    pickerId === 'exerciseMonthPicker'
+      ? 'hasExerciseData'
+      : pickerId === 'soldSharesMonthPicker'
+        ? 'hasSoldSharesData'
+        : pickerId === 'cancellationMonthPicker'
+          ? 'hasCancellationData'
+          : 'hasGrantData';
+  renderMonthPicker(pickerId, month, dataKey);
+}
+
+/** The record page currently open, so esopTables reads its own month rather than a shared one. */
+function recordPageKey(page: string): MonthPageKey {
+  return page === 'exercise-record' || page === 'sold-shares' || page === 'cancellation-record' ? page : 'grant-record';
 }
 
 function renderMonthPicker(inputId: string, selectedMonth: string, dataKey: MonthAvailabilityKey) {
@@ -1485,7 +1567,7 @@ async function initMonthlyPage() {
   // Bindings only: the plan list (and the run history it renders) loads when the page is opened, so a
   // session that never visits it does not pay for two requests.
   el('btnAddUpdate').addEventListener('click', () => {
-    el<HTMLInputElement>('newPlanMonth').value = currentMonth;
+    el<HTMLInputElement>('newPlanMonth').value = latestMonthFor('hasCapTableData');
     el<HTMLTextAreaElement>('newPlanRemark').value = '';
     el('addPlanModal').classList.remove('hidden');
   });
@@ -2375,21 +2457,25 @@ async function initializeApp() {
   await workflowPage.init();
   initRecordMonthPicker({
     pickerId: 'grantMonthPicker',
+    page: 'grant-record',
     dataKey: 'hasGrantData',
     render: (month) => esopTables.renderHoldings(month),
   });
   initRecordMonthPicker({
     pickerId: 'exerciseMonthPicker',
+    page: 'exercise-record',
     dataKey: 'hasExerciseData',
     render: () => esopTables.renderExercises(),
   });
   initRecordMonthPicker({
     pickerId: 'soldSharesMonthPicker',
+    page: 'sold-shares',
     dataKey: 'hasSoldSharesData',
     render: () => esopTables.renderSoldShares(),
   });
   initRecordMonthPicker({
     pickerId: 'cancellationMonthPicker',
+    page: 'cancellation-record',
     dataKey: 'hasCancellationData',
     render: () => esopTables.renderCancellationRecords(),
   });

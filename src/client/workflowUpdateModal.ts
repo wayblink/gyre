@@ -39,7 +39,7 @@ export type WorkflowUpdateModalDeps = {
   getLanguage: () => AppLanguage;
   getProductFiles: () => ProductFileSummary[];
   /** Current month, used as the snapshot key for month-scoped pages. */
-  getMonth?: () => string;
+  getMonth?: (page: WorkflowUpdatePageKey) => string;
   refreshProductFiles: (options?: { force?: boolean }) => Promise<unknown>;
   openFilePicker: (options: {
     sourceKey: string;
@@ -63,6 +63,8 @@ const MONTH_SCOPED_PAGES = new Set<WorkflowUpdatePageKey>([
   'exercise-record',
   'sold-shares',
   'cancellation-record',
+  // Plan Summary is per-month too; without the month it fell back to the definition default.
+  'plan-summary',
 ]);
 
 const PAGE_KINDS: Record<WorkflowUpdatePageKey, WorkflowUpdateKind> = {
@@ -555,7 +557,7 @@ export function createWorkflowUpdateModal(deps: WorkflowUpdateModalDeps): Workfl
           },
         ]),
       );
-      const month = MONTH_SCOPED_PAGES.has(page) ? deps.getMonth?.() : undefined;
+      const month = MONTH_SCOPED_PAGES.has(page) ? deps.getMonth?.(page) : undefined;
       const result = await api<WorkflowExecutionResult>(runEndpoint(page), {
         method: 'POST',
         body: JSON.stringify(month ? { sources, month } : { sources }),

@@ -92,6 +92,28 @@ export function resolveDefaultSummaryMonth(
   return availableMonths[0] ?? '';
 }
 
+/**
+ * Which month a background refresh may render.
+ *
+ * A monthly run finishes with its own month (often older than the one the operator is looking at).
+ * Rendering that summary used to move the app-wide month to the run's, while the record pages kept
+ * their old picker label — data from one month, label from another. A refresh may only render the
+ * month the app is already on.
+ */
+export function summaryMonthToRefresh(currentMonth: string, runMonth: string): string | null {
+  return currentMonth && runMonth === currentMonth ? currentMonth : null;
+}
+
+/**
+ * The month a display page opens on: the newest month that actually has data for that page.
+ *
+ * Falling back to the newest month row would often open an empty page, because the months table also
+ * holds future planning months with no data yet.
+ */
+export function latestMonthWithData(months: ReadonlyArray<AvailableMonth>, dataKey: MonthAvailabilityKey): string {
+  return months.find((item) => item[dataKey])?.month || '';
+}
+
 export function resolveBaselineMonth(availableMonths: string[], currentMonth: string): string | null {
   if (!currentMonth) return null;
   const earlierMonths = availableMonths.filter((month) => month && month < currentMonth).sort();

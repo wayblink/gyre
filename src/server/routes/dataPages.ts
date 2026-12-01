@@ -1301,7 +1301,9 @@ export function registerDataPageRoutes(app: FastifyInstance, ctx: RouteContext) 
     const runtimeOverrides =
       pageKey === 'five-percent-holders'
         ? { month: await capitalisationSummaryMonth(db, sources.capitalization_summary?.fileId) }
-        : {};
+        : pageKey === 'plan-summary' && body.month
+          ? { month: body.month }
+          : {};
     const run = await startDataManagementWorkflow(
       db,
       workflowRunStore,

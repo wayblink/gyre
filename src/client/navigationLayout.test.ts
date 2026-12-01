@@ -1269,7 +1269,10 @@ test('record pages are month-scoped: snapshot key, picker, and per-month artifac
   // The UI sends the selected month, and only the month-scoped pages send it on update.
   assert.equal((esopTablesSource.match(/month=\$\{encodeURIComponent\(host\.getMonth\(\)\)\}/g) ?? []).length, 5);
   assert.match(modalSource, /const MONTH_SCOPED_PAGES = new Set<WorkflowUpdatePageKey>\(\[/);
-  assert.match(modalSource, /MONTH_SCOPED_PAGES\.has\(page\) \? deps\.getMonth\?\.\(\)/);
+  assert.match(modalSource, /'plan-summary',/, 'Plan Summary runs against its own month');
+  assert.match(serverSource, /pageKey === 'plan-summary' && body\.month/);
+
+  assert.match(modalSource, /MONTH_SCOPED_PAGES\.has\(page\) \? deps\.getMonth\?\.\(page\)/);
   for (const picker of [
     'grantMonthPicker',
     'exerciseMonthPicker',

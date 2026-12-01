@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 
 import type { CapitalizationRow } from '../shared/types.js';
@@ -9,11 +10,34 @@ import {
   indexCapitalizationRows,
   normalizeDisplayPercent,
   normalizeCapitalizationRows,
+  latestMonthWithData,
   resolveBaselineMonth,
+  summaryMonthToRefresh,
   resolveDefaultSummaryMonth,
   monthAvailabilityLabel,
   sortAvailableMonths,
 } from './summaryPage.js';
+
+test('a display page opens on the newest month that has data for that page', () => {
+  const months = [
+    { month: '2026-11', hasGrantData: false, hasPlanSummaryData: false } as never,
+    { month: '2026-10', hasGrantData: false, hasPlanSummaryData: true } as never,
+    { month: '2026-09', hasGrantData: true, hasPlanSummaryData: true } as never,
+  ];
+  assert.equal(latestMonthWithData(months, 'hasGrantData'), '2026-09');
+  assert.equal(latestMonthWithData(months, 'hasPlanSummaryData'), '2026-10');
+  // Employee-style pages have no month; a page with no data keeps the caller's fallback empty.
+  assert.equal(latestMonthWithData(months, 'hasSoldSharesData'), '');
+});
+
+test('a run for another month must not move the app-wide month', () => {
+  // Running January while the operator is looking at October used to render January through the
+  // shared month state, leaving record pages with January data under an October label.
+  assert.equal(summaryMonthToRefresh('2026-10', '2026-01'), null);
+  // The month the app is already on still refreshes normally after its own run.
+  assert.equal(summaryMonthToRefresh('2026-10', '2026-10'), '2026-10');
+  assert.equal(summaryMonthToRefresh('', '2026-01'), null);
+});
 
 test('month options sort newest first and distinguish months with data', () => {
   const months = sortAvailableMonths([
@@ -200,4 +224,17 @@ test('row deltas compare shares and normalized percentages together', () => {
   const newRow = deltasFor({ type: 'data', number: '10', description: 'Brand new metric', shares: 42, percent: 0.001 });
   assert.equal(newRow.shares.direction, 'none');
   assert.equal(newRow.percent.direction, 'none');
+});
+
+test('activating a record page re-renders its own picker from that page month', () => {
+  const source = readFileSync(new URL('./main.ts', import.meta.url), 'utf8');
+  for (const picker of [
+    'grantMonthPicker',
+    'exerciseMonthPicker',
+    'soldSharesMonthPicker',
+    'cancellationMonthPicker',
+  ]) {
+    assert.match(source, new RegExp(`syncRecordMonthPicker\\('${picker}'`), picker);
+  }
+  assert.match(source, /function syncRecordMonthPicker[\s\S]*?renderMonthPicker\(pickerId, month, dataKey\)/);
 });
