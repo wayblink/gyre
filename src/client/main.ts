@@ -357,6 +357,22 @@ function setPageInputSourceFiles(page: PageKey, files: string | Array<string | n
   setPageFileMetric(page, '[data-page-source-files-name]', files, 'SourceFiles');
 }
 
+/**
+ * The four record pages label this metric "Source": it names the file the table is rendered from,
+ * i.e. the workflow's result artifact, not the raw export the sync consumed. A month with no
+ * successful run leaves it at "-", which is the honest answer.
+ */
+const RECORD_PAGES_SHOWING_RESULT_SOURCE = new Set<string>([
+  'grant-record',
+  'exercise-record',
+  'sold-shares',
+  'cancellation-record',
+]);
+
+function setPageRecordSourceFiles(page: PageKey, files: string | Array<string | null | undefined> | null | undefined) {
+  setPageFileMetric(page, '[data-page-source-files-name]', files, 'Source');
+}
+
 function productFileDisplayName(file: ProductFileSummary) {
   return file.displayName || file.originalName;
 }
@@ -390,7 +406,12 @@ function setWorkflowPageFiles(
   },
 ) {
   setPageResultFiles(page, responseResultFiles(response));
-  setPageInputSourceFiles(page, response.sourceFiles ?? []);
+  if (RECORD_PAGES_SHOWING_RESULT_SOURCE.has(page)) {
+    // The record pages render the sync's output workbook, so that file is what "Source" names.
+    setPageRecordSourceFiles(page, responseResultFiles(response));
+  } else {
+    setPageInputSourceFiles(page, response.sourceFiles ?? []);
+  }
   if (workflowUpdateModal.isWorkflowUpdatePage(page)) {
     workflowUpdateModal.rememberPageData(page, response);
   }
@@ -458,6 +479,7 @@ const LANGUAGE_BINDINGS: LanguageBinding[] = [
   },
   { kind: 'allText', selector: '.month-picker-caption', key: 'monthCaption' },
   { kind: 'allText', selector: '[data-page-file-label="source-files"]', key: 'sourceFiles' },
+  { kind: 'allText', selector: '[data-page-file-label="record-source"]', key: 'recordSource' },
   { kind: 'allText', selector: '[data-page-file-label="result-file"]', key: 'resultFile' },
   { kind: 'button', id: 'btnExport', key: 'export' },
   { kind: 'button', id: 'btnEditTransferPlan', key: 'edit' },

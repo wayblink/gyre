@@ -3,7 +3,7 @@
   "name": "Gyre Cap Table Summary",
   "description": "\u57fa\u4e8e GyreESOP \u7ba1\u7406\u7cfb\u7edf\u9700\u6c42\u6587\u6863 0614 \u7684 Summary \u8ba1\u7b97\uff1aEQ Control Book\u3001Gyre Option Plans Summary SL\u3001Futu BCI Exercises \u4e09\u4e2a\u4e1a\u52a1\u8f93\u5165\u5206\u522b\u7ed1\u5b9a\u5bf9\u5e94\u62bd\u53d6\u8282\u70b9\uff1b\u5173\u952e\u8f93\u5165\u3001\u53e3\u5f84\u5e38\u6570\u3001\u6c47\u603b\u516c\u5f0f\u548c\u8f93\u51fa\u7ed3\u6784\u5747\u62c6\u5206\u65ad\u8a00\uff0c2025 BC Subplan transfer \u4f7f\u7528 EQ Control Book \u5f53\u6708\u8ba1\u7b97\u503c\u3002",
   "status": "active",
-  "version": 75,
+  "version": 76,
   "tasks": [
     {
       "x": 60,
@@ -985,7 +985,7 @@
       "name": "Invoke Sold Shares Sync",
       "operatorCode": "workflow.invoke",
       "operatorVersion": "1.0.0",
-      "description": "\u8c03\u7528 ESOP \u5356\u51fa\u8bb0\u5f55\u540c\u6b65\uff0c\u5199\u51fa\u672c\u6708\u300c\u5356\u51fa\u8bb0\u5f55\u300d\u5feb\u7167\u3002\u6765\u6e90\u53ef\u9009\uff1a\u672a\u63d0\u4f9b\u65f6\u8df3\u8fc7\u3002",
+      "description": "\u8c03\u7528 ESOP \u5356\u51fa\u8bb0\u5f55\u540c\u6b65\uff0c\u5199\u51fa\u672c\u6708\u300c\u5356\u51fa\u8bb0\u5f55\u300d\u5feb\u7167\u3002\u5f53\u6708\u5bfc\u51fa\u4e0e\u4e0a\u6708\u7d2f\u79ef\u53f0\u8d26\u90fd\u6ca1\u6709\u65f6\u624d\u8df3\u8fc7\uff1b\u53ea\u7f3a\u5f53\u6708\u5bfc\u51fa\u65f6\u7167\u5e38\u6267\u884c\uff0c\u5408\u5e76\u4f1a\u4fdd\u7559\u4e0a\u6708\u53f0\u8d26\u5e76\u5199\u51fa\u672c\u6708\u6587\u4ef6\uff08\u5185\u5bb9\u5ef6\u7eed\uff0c\u884c\u6570\u4e0d\u53d8\uff09\u3002",
       "dependsOn": [],
       "inputs": {},
       "x": 60,
@@ -997,7 +997,8 @@
         "inheritRuntimeParameters": true,
         "propagateChildArtifacts": true,
         "skipWhenEmpty": [
-          "fileRefs.futu_sold_shares"
+          "fileRefs.futu_sold_shares",
+          "fileRefs.base_sold_shares"
         ],
         "runtimeParameters": {
           "fileRefs": {

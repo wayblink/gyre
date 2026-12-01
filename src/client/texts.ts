@@ -102,6 +102,7 @@ export const TEXTS = {
     // rule rewrites every metric span to "SourceFile".
     monthCaption: { 'zh-CN': '月份', 'en-US': 'Month' },
     sourceFiles: { 'zh-CN': 'SourceFiles', 'en-US': 'SourceFiles' },
+    recordSource: { 'zh-CN': 'Source', 'en-US': 'Source' },
     resultFile: { 'zh-CN': 'Output File', 'en-US': 'Output File' },
     captableHeroEyebrow: { 'zh-CN': '股本汇总', 'en-US': 'Equity Summary' },
     captableHeroText: {

@@ -1367,9 +1367,9 @@ test('the cancellation-record page boots, binds its controls, and renders record
           },
         ],
         sourceFiles: ['Gyre Therapeutics取消与恢复报表.xlsx'],
-        resultFileName: 'cancellation_records.xlsx',
+        resultFileName: 'Gyre_Therapeutics_Cancel_Restore_Base_2026_08.xlsx',
         workflowResultFiles: [],
-        resultFiles: [],
+        resultFiles: ['input/cancel_restore/Gyre_Therapeutics_Cancel_Restore_Base_2026_08.xlsx'],
         total: 1,
         page: 1,
         pageSize: 20,
@@ -1399,6 +1399,17 @@ test('the cancellation-record page boots, binds its controls, and renders record
   assert.equal(cells[9], '已归属到期失效');
   assert.match(cells[14] ?? '', /CRL00000785/);
   assert.equal(doc.getElementById('cancellationPaginationSummary')?.textContent?.includes('1'), true);
+
+  // "Source" names the workbook this table is rendered from (the sync's result artifact), not the
+  // raw cancellation/restore export that fed the sync.
+  assert.equal(
+    doc.querySelector('#page-cancellation-record [data-page-file-label="record-source"]')?.textContent,
+    'Source',
+  );
+  assert.equal(
+    doc.getElementById('cancellationSourceFilesName')?.textContent,
+    'input/cancel_restore/Gyre_Therapeutics_Cancel_Restore_Base_2026_08.xlsx',
+  );
 });
 
 test('the file-name pattern only lives in the configuration card, not the source table', async () => {

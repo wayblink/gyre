@@ -385,7 +385,7 @@ GNI Group Ltd. 和 Songjiang Ma 的 Common Stock、Total CSEs 来自全局参数
 授予、行权、卖出三页用法一致：
 
 - **搜索**：按姓名、编号、用户 ID 等查找；部分页面还能按 **员工标签** 或 **激励类型** 筛选。
-- **SourceFiles**：页面顶部标注了本页数据来自哪些来源文件。
+- **Source**：页面顶部标注本页数据来自哪个结果文件（即该页对应 workflow 生成的台账）。
 - **Update / 导出**：**Update** 重新选择来源并生成最新数据；**导出** 下载当前表格。
 
 ## 取消记录
@@ -835,7 +835,7 @@ To investigate a number, check the workflow month, selected file and sheet, run 
 The grant, exercise, and sold-share pages work the same way:
 
 - **Search**: find records by name, number, or user ID; some pages also filter by **employee label** or **incentive type**.
-- **SourceFiles**: the top of the page shows which source files this page's data came from.
+- **Source**: the top of the page shows which result file the table is rendered from (the workbook that page's workflow produced).
 - **Update / Export**: **Update** reselects sources and regenerates the data; **Export** downloads the current table.
 
 ## Cancellation Records
