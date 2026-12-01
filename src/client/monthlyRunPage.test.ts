@@ -152,7 +152,7 @@ test('Control Book Summary candidates come from the control_book folder, not the
   );
 });
 
-test('Base Futu BCI Exercises candidates come from futu_exercises dated archives, not output/ or the month input folder', () => {
+test('Base Futu BCI Exercises candidates come from the ledger folder, newest snapshot first', () => {
   const files = [
     {
       id: 10,
@@ -188,7 +188,7 @@ test('Base Futu BCI Exercises candidates come from futu_exercises dated archives
 
   assert.deepEqual(
     getMonthlyRunFileCandidatesForSource('base_futu_exercises', files, null, null, '2026-09').map((file) => file.id),
-    [11, 12],
+    [12, 11],
   );
 });
 
@@ -268,6 +268,21 @@ test('an inherited base finds its candidates in the ledger folder, not the month
     candidates.map((file) => file.logicalPath),
     ['ledger/series-b/SeriesB_Control_Book_Base_2026_05.xlsx'],
     'the picker used to be scoped to input/<month>/ and came up empty for every record-page base',
+  );
+});
+
+test('inherited base candidates are ordered by snapshot month, newest first', () => {
+  const names = ['2026_01', '2026_10', '2026_04', '2026_09', '2026_03'];
+  const files = names.map((month, index) => ({
+    id: index + 1,
+    displayName: `SeriesB_Control_Book_Base_${month}.xlsx`,
+    originalName: `SeriesB_Control_Book_Base_${month}.xlsx`,
+    logicalPath: `ledger/series-b/SeriesB_Control_Book_Base_${month}.xlsx`,
+  }));
+  const candidates = getMonthlyRunFileCandidatesForSource('base_series_b', files, null, null, '2026-11');
+  assert.deepEqual(
+    candidates.map((file) => file.originalName.match(/(\d{4})_(\d{2})/)?.[0]),
+    ['2026_10', '2026_09', '2026_04', '2026_03', '2026_01'],
   );
 });
 

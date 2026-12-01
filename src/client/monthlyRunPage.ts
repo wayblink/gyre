@@ -523,6 +523,16 @@ export function getMonthlyRunFileCandidatesForSource<
   // Fall back to the whole scoped folder when nothing matches by name, so the folder still limits choice.
   const result =
     matchingFiles.length || (isInheritedBaseSource(sourceKey) && normalizedMatchers.length) ? matchingFiles : scoped;
+  // Inherited snapshots are business history, not an upload log: order by the month encoded in the
+  // filename (newest first), regardless of when the file happened to be uploaded or copied.
+  if (isInheritedBaseSource(sourceKey)) {
+    const snapshotMonth = (file: T) =>
+      /_(\d{4})_(\d{2})\.xlsx$/i
+        .exec(file.logicalPath ?? '')
+        ?.slice(1)
+        .join('-') ?? '';
+    result.sort((a, b) => snapshotMonth(b).localeCompare(snapshotMonth(a)) || String(b.id).localeCompare(String(a.id)));
+  }
   // Always keep the already-configured file, even if it now lives outside the scoped folder.
   if (currentBinding && !result.some((file) => isFileForBinding(file, currentBinding))) {
     const currentFile = files.find((file) => isFileForBinding(file, currentBinding));
